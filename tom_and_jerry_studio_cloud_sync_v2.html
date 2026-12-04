@@ -1,0 +1,4115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tom and Jerry Studio - Complete Studio & Event Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --studio-green: #21a366;
+            --bill-font-size: 13px;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', Helvetica, Arial, sans-serif;
+            background-color: #f8fafc;
+        }
+
+        /* Tab Transitions */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.35s ease-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Navigation Buttons */
+        .btn-nav {
+            transition: all 0.25s ease;
+            border-bottom: 3px solid transparent;
+            opacity: 0.8;
+            white-space: nowrap;
+        }
+        .btn-nav:hover {
+            background-color: rgba(255, 255, 255, 0.12);
+            opacity: 1;
+        }
+        .btn-nav.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            border-bottom: 3px solid #fbbf24;
+            opacity: 1;
+            font-weight: 700;
+        }
+
+        /* Interactive Buttons & Cards */
+        .btn-action {
+            transition: transform 0.1s ease, box-shadow 0.2s ease;
+        }
+        .btn-action:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .btn-action:active {
+            transform: translateY(0);
+        }
+
+        .card {
+            background: #ffffff;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+            margin-bottom: 1.5rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 0.3rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .input-group input, .input-group select, .input-group textarea {
+            width: 100%;
+            padding: 0.55rem 0.75rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            background-color: #f8fafc;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+        .input-group input:focus, .input-group select:focus, .input-group textarea:focus {
+            border-color: #6366f1;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+            background-color: #ffffff;
+        }
+
+        /* Locked Read-Only Input Styling */
+        .locked-date-input {
+            background-color: #f1f5f9 !important;
+            color: #334155 !important;
+            cursor: not-allowed !important;
+            pointer-events: none !important;
+            user-select: none;
+        }
+        .bill-input.locked-date-input {
+            background-color: #f8fafc !important;
+            border-radius: 4px;
+            padding: 1px 4px;
+        }
+
+        .table-header {
+            background-color: #f1f5f9;
+            color: #334155;
+            text-transform: uppercase;
+            font-size: 0.72rem;
+            letter-spacing: 0.05em;
+        }
+        th, td {
+            padding: 0.85rem 0.75rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        tbody tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .cal-cell {
+            min-height: 112px;
+            transition: transform 0.2s;
+        }
+        .cal-cell:hover {
+            z-index: 10;
+            transform: scale(1.015);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Highlight Pulse for Event Row jumped from Calendar */
+        @keyframes rowHighlightPulse {
+            0% { background-color: #fce7f3; }
+            50% { background-color: #fbcfe8; }
+            100% { background-color: transparent; }
+        }
+        .highlight-event-row {
+            animation: rowHighlightPulse 2.4s ease-out;
+        }
+
+        /* Hide scrollbar on nav */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* PRINTABLE INVOICE STYLING (Dynamic Page Size & Font Size) */
+        .bill-container {
+            width: 210mm;
+            max-width: 100%;
+            background: #ffffff;
+            padding: 22px 26px;
+            box-sizing: border-box;
+            margin: 0 auto;
+            border: 1px solid #d1fae5;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+            border-radius: 6px;
+            font-size: var(--bill-font-size);
+            transition: width 0.25s ease, padding 0.25s ease;
+        }
+
+        .bill-container.page-A5 {
+            padding: 14px 16px;
+        }
+
+        .bill-header {
+            text-align: center;
+            color: var(--studio-green);
+            border-bottom: 2px solid var(--studio-green);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+        .bill-header img.studio-logo {
+            max-height: 64px;
+            max-width: 180px;
+            margin: 0 auto 6px auto;
+            object-fit: contain;
+        }
+        .bill-header h1 {
+            margin: 0;
+            font-size: calc(var(--bill-font-size) * 1.95);
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            line-height: 1.2;
+        }
+        .bill-header p {
+            margin: 2px 0;
+            font-size: calc(var(--bill-font-size) * 0.96);
+            font-weight: 700;
+        }
+
+        .bill-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 16px;
+            margin-bottom: 14px;
+            color: var(--studio-green);
+            font-size: var(--bill-font-size);
+            font-weight: 700;
+        }
+        .bill-container.page-A5 .bill-info-grid {
+            gap: 6px 10px;
+        }
+        .bill-info-row {
+            border-bottom: 1px solid #e0e0e0;
+            padding: 3px 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .bill-info-row.multi-row-align {
+            align-items: flex-start;
+        }
+        .bill-info-row span.lbl {
+            min-width: 118px;
+            flex-shrink: 0;
+            font-size: calc(var(--bill-font-size) * 0.92);
+            padding-top: 2px;
+        }
+        .bill-container.page-A5 .bill-info-row span.lbl {
+            min-width: 92px;
+        }
+        .bill-input, .bill-textarea {
+            border: none;
+            width: 100%;
+            font-size: var(--bill-font-size);
+            font-family: inherit;
+            color: #1e293b;
+            font-weight: 600;
+            outline: none;
+            background: transparent;
+            padding: 1px 2px;
+        }
+        .bill-textarea {
+            resize: none;
+            overflow: hidden;
+            min-height: 22px;
+            line-height: 1.35;
+        }
+
+        .bill-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1.5px solid var(--studio-green);
+            margin-top: 6px;
+        }
+        .bill-table th, .bill-table td {
+            border: 1px solid var(--studio-green);
+            padding: 7px 9px;
+            font-size: var(--bill-font-size);
+        }
+        .bill-container.page-A5 .bill-table th,
+        .bill-container.page-A5 .bill-table td {
+            padding: 5px 7px;
+        }
+        .bill-table th {
+            color: var(--studio-green);
+            background-color: #f4fbf7;
+            font-weight: 800;
+        }
+        .col-sn { width: 44px; text-align: center; }
+        .col-amt { width: 130px; text-align: right; }
+        .bill-container.page-A5 .col-amt { width: 105px; }
+        .amt-input { text-align: right; font-weight: 700; }
+
+        .bill-table input[type="number"]::-webkit-inner-spin-button,
+        .bill-table input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .footer-row td {
+            font-weight: 700;
+            color: var(--studio-green);
+            text-align: right;
+            padding: 6px 9px;
+            font-size: var(--bill-font-size);
+        }
+
+        .bill-bottom-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 28px;
+            color: var(--studio-green);
+            font-weight: 700;
+            font-size: var(--bill-font-size);
+        }
+        .bill-bottom-footer .booked-by-lbl {
+            font-size: calc(var(--bill-font-size) * 0.88);
+        }
+        .bill-bottom-footer .booked-by-val {
+            font-size: calc(var(--bill-font-size) * 1.05);
+        }
+        .signature-img {
+            max-height: 54px;
+            max-width: 170px;
+            margin-bottom: 4px;
+            object-fit: contain;
+        }
+
+        /* PRINT MEDIA RULES: Print ONLY the Bill cleanly */
+        @media print {
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print, #top-navbar, #notification-drawer, #toast-container, #confirm-modal, #event-view-modal {
+                display: none !important;
+            }
+            .main-wrapper {
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .tab-content {
+                display: none !important;
+            }
+            #invoice.tab-content {
+                display: block !important;
+            }
+            .bill-container {
+                width: 100% !important;
+                max-width: 100% !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                font-size: var(--bill-font-size) !important;
+            }
+            .bill-input.locked-date-input {
+                background-color: transparent !important;
+                padding: 1px 2px !important;
+            }
+            .print-only-inline {
+                display: inline-block !important;
+            }
+            input[type="date"]::-webkit-calendar-picker-indicator,
+            input[type="time"]::-webkit-calendar-picker-indicator {
+                display: none !important;
+                -webkit-appearance: none !important;
+            }
+            select {
+                -webkit-appearance: none !important;
+                -moz-appearance: none !important;
+                appearance: none !important;
+            }
+        }
+    </style>
+    <style id="dynamic-print-page-style">
+        @page {
+            size: A4;
+            margin: 10mm;
+        }
+    </style>
+</head>
+<body class="pb-12 text-slate-800">
+
+<!-- TOP STICKY NAVIGATION -->
+<div id="top-navbar" class="no-print bg-gradient-to-r from-emerald-800 via-teal-700 to-indigo-800 shadow-lg sticky top-0 z-40 text-white">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4">
+        <div class="flex flex-col lg:flex-row justify-between items-center py-2 lg:py-0">
+            <div class="flex items-center justify-between w-full lg:w-auto py-2">
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2">
+                    <span class="text-amber-300 text-2xl">📸</span>
+                    <span id="nav-brand-title">Tom and Jerry Studio</span>
+                </h1>
+
+                <!-- Cloud Sync Pill + Notification Bell & Device Alert Trigger -->
+                <div class="flex items-center gap-2 lg:ml-6">
+                    <button onclick="manualSyncNow()" id="cloud-sync-pill" title="Click to Sync Now with Google Sheets" class="bg-white/15 hover:bg-white/25 text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 transition border border-white/20">
+                        <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+                        <span id="cloud-sync-label">Local Only</span>
+                    </button>
+                    <button onclick="requestDeviceNotificationPermission()" id="btn-enable-notif" title="Enable Device Notifications" class="bg-white/15 hover:bg-white/25 text-xs font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition">
+                        <span>🔔</span>
+                        <span class="hidden sm:inline" id="notif-perm-label">Enable Alerts</span>
+                    </button>
+                    <button onclick="toggleNotificationDrawer()" class="relative bg-white/15 hover:bg-white/25 p-2 rounded-lg transition" title="Event & Staff Reminders (7, 5, 3 Days)">
+                        <span class="text-base">📅</span>
+                        <span id="notif-badge" class="hidden absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shadow">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabs List -->
+            <div class="flex overflow-x-auto w-full lg:w-auto space-x-0.5 pb-1 lg:pb-0 no-scrollbar" id="nav-container">
+                <button onclick="switchTab('invoice')" class="btn-nav px-3 py-3.5 text-xs sm:text-sm active" id="nav-invoice">Invoice</button>
+                <button onclick="switchTab('xerox')" class="btn-nav px-3 py-3.5 text-xs sm:text-sm" id="nav-xerox">Xerox</button>
+                <button onclick="switchTab('studio')" class="btn-nav px-3 py-3.5 text-xs sm:text-sm" id="nav-studio">Studio</button>
+                <button onclick="switchTab('event')" class="btn-nav px-3 py-3.5 text-xs sm:text-sm" id="nav-event">Event</button>
+                <button onclick="switchTab('calendar')" class="btn-nav px-3 py-3.5 text-xs sm:text-sm" id="nav-calendar">Calendar</button>
+                <button onclick="switchTab('staff')" class="btn-nav px-3 py-3.5 text-xs sm:text-sm" id="nav-staff">Staff</button>
+                <button onclick="switchTab('report')" class="btn-nav px-3 py-3.5 text-xs sm:text-sm" id="nav-report">Reports</button>
+                <button onclick="switchTab('gallery')" class="btn-nav px-3 py-3.5 text-xs sm:text-sm" id="nav-gallery">Gallery</button>
+                <button onclick="switchTab('drive')" class="btn-nav px-3 py-3.5 text-xs sm:text-sm" id="nav-drive">Drive Sync</button>
+                <button onclick="switchTab('photobooth')" class="btn-nav px-3 py-3.5 text-xs sm:text-sm" id="nav-photobooth">Photo Booth</button>
+                <button onclick="switchTab('deleted')" class="btn-nav px-3 py-3.5 text-xs sm:text-sm" id="nav-deleted">Delete History</button>
+                <button onclick="switchTab('settings')" class="btn-nav px-3 py-3.5 text-xs sm:text-sm" id="nav-settings">Settings</button>
+                <button onclick="switchTab('core')" class="btn-nav px-3 py-3.5 text-xs sm:text-sm flex items-center gap-1" id="nav-core">🔒 Core</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- NOTIFICATION DRAWER (7, 5, 3 Days Left Alerts for Studio & Staff) -->
+<div id="notification-drawer" class="no-print hidden fixed right-4 top-16 z-50 w-96 max-w-[92vw] bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
+    <div class="bg-slate-800 text-white px-4 py-3 flex justify-between items-center">
+        <div>
+            <h3 class="font-bold text-sm">Upcoming Event Alerts</h3>
+            <p class="text-[11px] text-slate-300">7, 5 & 3 Days Countdown (Studio & Staff)</p>
+        </div>
+        <button onclick="toggleNotificationDrawer()" class="text-slate-300 hover:text-white font-bold text-lg">✕</button>
+    </div>
+    <div id="notification-list" class="max-h-96 overflow-y-auto p-3 space-y-2.5 bg-slate-50">
+        <!-- Populated dynamically -->
+    </div>
+</div>
+
+<!-- MAIN CONTENT WRAPPER -->
+<div class="main-wrapper max-w-7xl mx-auto px-3 sm:px-4 py-6">
+
+    <!-- =========================================================
+         TAB 1: INVOICE (TOM AND JERRY STUDIO)
+         ========================================================= -->
+    <div id="invoice" class="tab-content active">
+        <!-- Top Invoice Controls (Hidden during print) -->
+        <div class="no-print card border-l-4 border-emerald-600 mb-6">
+            <div class="flex flex-wrap justify-between items-center gap-3 pb-4 border-b border-slate-100">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <span>🧾</span> Studio & Event Billing
+                        <span id="inv-edit-badge" class="hidden bg-amber-100 text-amber-800 text-xs px-2.5 py-0.5 rounded-full font-bold">Editing Bill</span>
+                    </h2>
+                    <p class="text-xs text-slate-500">Mandatory: <strong>Party Name *</strong>, <strong>Party Mobile *</strong>, <strong>Event Type *</strong>, <strong>Event Date *</strong> & <strong>Booked By *</strong> — auto-syncs to Events & Calendar</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="addInvoiceRow()" class="btn-action bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-sm">+ Add Item Row</button>
+                    <button onclick="saveInvoice(false)" class="btn-action bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm">💾 Save Bill & Sync Event</button>
+                    <button id="btn-save-print-bill" onclick="saveInvoice(true)" class="btn-action bg-slate-900 hover:bg-black text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm">🖨️ Save & Print A4 Bill</button>
+                    <button onclick="shareCurrentBillWhatsApp()" class="btn-action bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm flex items-center gap-1.5">💬 WhatsApp Bill</button>
+                    <button onclick="resetInvoiceForm()" class="btn-action bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-3.5 py-2 rounded-lg text-xs font-bold">New Bill</button>
+                </div>
+            </div>
+
+            <!-- Page Size & Font Size Controls -->
+            <div class="mt-4 bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <label for="inv_page_size" class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">📄 Page Size:</label>
+                        <select id="inv_page_size" onchange="updateBillPrintLayout()" class="border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="A4" selected>A4 (210 × 297 mm)</option>
+                            <option value="A5">A5 (148 × 210 mm)</option>
+                            <option value="Letter">Letter (8.5 × 11 in)</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <label for="inv_font_size" class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">🔤 Font Size:</label>
+                        <input type="range" id="inv_font_size" min="11" max="16" step="1" value="13" oninput="updateBillFontSize(this.value)" class="w-28 sm:w-36 accent-emerald-600 cursor-pointer">
+                        <span id="inv_font_size_val" class="bg-white border border-emerald-300 text-emerald-800 font-extrabold text-xs px-2 py-0.5 rounded-md min-w-[42px] text-center">13px</span>
+                    </div>
+                </div>
+                <div class="text-[11px] text-emerald-800 font-semibold">
+                    Live Preview & Print Scaling Active
+                </div>
+            </div>
+
+            <!-- Booking Metadata & Staff Assignment (Hidden on print except fields inside printable sheet) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                <div class="input-group">
+                    <label>Booked By (Pick from Staff List) *</label>
+                    <select id="inv_booked_by" onchange="syncBillBookedByDisplay()"></select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Assign Staff to this Event (Multi-Select)</label>
+                    <div id="inv_staff_checkboxes" class="flex flex-wrap gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200 min-h-[42px]">
+                        <!-- Staff pills generated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Installment & Cash/UPI Split Controls for Invoice -->
+            <div class="mt-5 pt-4 border-t border-slate-100">
+                <div class="flex justify-between items-center mb-3">
+                    <div>
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Payment & Installments (Auto Cash / UPI Split)</h3>
+                        <p class="text-[11px] text-slate-500">Default is Advance only. Click <strong>+</strong> to add installments (auto-fills remaining balance). Cash auto-calculates from Total - UPI.</p>
+                    </div>
+                    <button type="button" onclick="addInstallmentRow('inv')" class="btn-action bg-emerald-600 hover:bg-emerald-700 text-white w-8 h-8 rounded-full font-extrabold text-lg flex items-center justify-center shadow" title="Add Installment">+</button>
+                </div>
+                <div id="inv_installments_container" class="space-y-2.5">
+                    <!-- Dynamic payment rows rendered here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- PRINTABLE INVOICE SHEET -->
+        <div class="bill-container page-A4" id="printable-bill">
+            <div class="bill-header">
+                <img id="bill-logo-img" class="studio-logo hidden" alt="Studio Logo">
+                <h1 id="bill-studio-name">TOM AND JERRY STUDIO</h1>
+                <p id="bill-studio-address">NEAR PAPPIREDDIPATTI BUS STAND, DHARMAPURI, 636905</p>
+                <p id="bill-studio-mobile">Mobile: 9092121816, 8667524955</p>
+            </div>
+
+            <div class="bill-info-grid">
+                <div class="bill-info-row">
+                    <span class="lbl">BILL / INVOICE NO:</span>
+                    <input type="text" id="inv_bill_no" class="bill-input font-extrabold text-emerald-800" readonly>
+                </div>
+                <div class="bill-info-row" title="Fixed Print Date (Non-Editable)">
+                    <span class="lbl">PRINT DATE:</span>
+                    <input type="date" id="inv_print_date" class="bill-input locked-date-input" readonly tabindex="-1">
+                </div>
+                <div class="bill-info-row" title="Locked Booking Date (Read-Only)">
+                    <span class="lbl">BOOKING DATE:</span>
+                    <input type="date" id="inv_booking_date" class="bill-input locked-date-input" readonly tabindex="-1">
+                </div>
+                <div class="bill-info-row">
+                    <span class="lbl">BOOKING REF:</span>
+                    <input type="text" id="inv_reference" class="bill-input" placeholder="Walk-in / Reference Name">
+                </div>
+                <div class="bill-info-row" style="grid-column: span 2;">
+                    <span class="lbl">PARTY NAME <span class="text-red-600 no-print">*</span>:</span>
+                    <textarea id="inv_party_name" rows="1" class="bill-textarea" placeholder="Customer / Party Name (Required)" oninput="autoResize(this)"></textarea>
+                </div>
+                <div class="bill-info-row">
+                    <span class="lbl">PARTY MOBILE <span class="text-red-600 no-print">*</span>:</span>
+                    <input type="text" id="inv_mobile" class="bill-input" placeholder="10-digit Mobile Number (Required)">
+                </div>
+                <div class="bill-info-row">
+                    <span class="lbl">EVENT TYPE <span class="text-red-600 no-print">*</span>:</span>
+                    <input type="text" id="inv_event_type" list="event-types-list" class="bill-input" placeholder="Wedding / Birthday / Outdoor (Required)" required>
+                </div>
+                <div class="bill-info-row multi-row-align">
+                    <span class="lbl">EVENT DATE <span class="text-red-600 no-print">*</span>:</span>
+                    <div id="inv_event_dates_container" class="w-full space-y-1">
+                        <!-- Multi-day event date rows rendered dynamically -->
+                    </div>
+                </div>
+                <div class="bill-info-row multi-row-align">
+                    <span class="lbl">EVENT TIME:</span>
+                    <div id="inv_event_times_container" class="w-full space-y-1">
+                        <!-- Multi-session start/end time picker rows rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <table class="bill-table">
+                <thead>
+                    <tr>
+                        <th class="col-sn">S.No</th>
+                        <th>PARTICULARS</th>
+                        <th class="col-amt">AMOUNT (₹)</th>
+                    </tr>
+                </thead>
+                <tbody id="bill-body">
+                    <tr>
+                        <td class="col-sn">1</td>
+                        <td>
+                            <div class="flex items-center justify-between gap-2">
+                                <input type="text" class="bill-input item-desc" placeholder="Photography / Videography / Album details...">
+                                <button type="button" class="no-print bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center flex-shrink-0" onclick="removeInvoiceRow(this)" title="Remove Row">-</button>
+                            </div>
+                        </td>
+                        <td class="col-amt">
+                            <input type="number" step="0.01" class="bill-input line-total amt-input" oninput="calculateInvoice()" onblur="formatValue(this)" placeholder="0.00">
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr class="footer-row">
+                        <td colspan="2">TOTAL CONTRACT (₹)</td>
+                        <td class="col-amt"><input type="text" id="inv-grand-total" readonly class="bill-input amt-input" value="0.00"></td>
+                    </tr>
+                    <!-- Dynamic Payment Summary Rows rendered on bill -->
+                    <tbody id="bill-payment-summary-rows"></tbody>
+                    <tr class="footer-row" style="background-color: #f0fff4;">
+                        <td colspan="2">BALANCE DUE</td>
+                        <td class="col-amt"><input type="text" id="inv-balance" readonly class="bill-input amt-input" style="color: #d32f2f;" value="0.00"></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <!-- Bottom of Bill: Booking Staff on Left, Signature on Right -->
+            <div class="bill-bottom-footer">
+                <div class="text-left">
+                    <div class="booked-by-lbl text-slate-500 font-semibold">Booked By:</div>
+                    <div id="bill-booked-by-text" class="booked-by-val font-extrabold text-emerald-800">-- Select Staff --</div>
+                </div>
+                <div class="flex flex-col items-end">
+                    <img id="signature-preview-img" class="signature-img hidden" alt="Signature">
+                    <div id="bill-for-studio-text">For Tom and Jerry Studio</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BILL HISTORY TABLE (Hidden during print) -->
+        <div class="no-print card overflow-x-auto mt-8 border-t-4 border-emerald-600">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 border-b pb-3">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">Bill History</h3>
+                    <p class="text-xs text-slate-500">All generated invoices with Cash/UPI breakdown, WhatsApp sharing, and quick reprint</p>
+                </div>
+                <input type="text" id="bill_search" oninput="renderBillHistory()" placeholder="Search Bill No, Name, Mobile..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm w-full sm:w-64">
+            </div>
+            <table class="w-full text-sm text-left">
+                <thead class="table-header">
+                    <tr>
+                        <th>Bill No</th>
+                        <th>Print / Book Date</th>
+                        <th>Party & Mobile</th>
+                        <th>Event Type & Date(s)</th>
+                        <th>Total</th>
+                        <th>Paid (Cash/UPI)</th>
+                        <th>Balance</th>
+                        <th>Booked By</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="bill_history_body" class="text-slate-600"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 2: XEROX
+         ========================================================= -->
+    <div id="xerox" class="tab-content">
+        <div class="card border-l-4 border-blue-500">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-gray-800">Xerox Daily Entry</h2>
+                <span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded">Daily Log</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="input-group">
+                    <label>Date</label>
+                    <input type="date" id="x_date">
+                </div>
+                <div class="input-group">
+                    <label>Status</label>
+                    <select id="x_status" onchange="toggleXeroxFields()">
+                        <option value="Working">Working Day</option>
+                        <option value="Holiday">Holiday</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="x_data_container" class="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 transition-opacity duration-300">
+                <div class="input-group">
+                    <label>Copy Start</label>
+                    <input type="number" id="x_start" oninput="calcXerox()">
+                </div>
+                <div class="input-group">
+                    <label>Copy End</label>
+                    <input type="number" id="x_end" oninput="calcXerox()">
+                </div>
+                <div class="input-group">
+                    <label>Remark Type</label>
+                    <select id="x_remark_type" onchange="toggleRemarkText()">
+                        <option value="None">None</option>
+                        <option value="Paper">Paper</option>
+                        <option value="Toner">Toner</option>
+                        <option value="Service">Service</option>
+                        <option value="Others">Others</option>
+                    </select>
+                </div>
+                <div class="input-group hidden" id="div_x_remark_other">
+                    <label>Remark Detail</label>
+                    <input type="text" id="x_remark_text">
+                </div>
+                <div class="input-group">
+                    <label>Expenses</label>
+                    <input type="number" id="x_expense" value="0" oninput="calcXerox()">
+                </div>
+
+                <div class="col-span-1 md:col-span-2 lg:col-span-4 bg-gradient-to-r from-blue-50 to-indigo-50 p-4 rounded-lg border border-blue-100 mt-2 grid grid-cols-1 md:grid-cols-4 gap-4 items-center shadow-sm">
+                    <div><span class="text-gray-500 text-xs uppercase font-bold">Total Copies</span> <div class="text-xl font-bold text-gray-800" id="x_disp_copies">0</div></div>
+                    <div><span class="text-gray-500 text-xs uppercase font-bold">Gross Total</span> <div class="text-xl font-bold text-blue-600" id="x_disp_total">0</div></div>
+                    <div><span class="text-gray-500 text-xs uppercase font-bold">Net Earnings</span> <div class="text-2xl font-bold text-green-600" id="x_disp_earnings">0</div></div>
+                    <div class="flex items-center bg-white px-3 py-2 rounded border border-gray-200">
+                        <input type="checkbox" id="x_yasmin" class="w-5 h-5 mr-3 text-blue-600 rounded focus:ring-blue-500">
+                        <label for="x_yasmin" class="mb-0 cursor-pointer text-sm font-medium text-gray-700">Handed to Yasmin</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 flex gap-3">
+                <button id="btn_save_xerox" onclick="saveXerox()" class="btn-action bg-blue-600 text-white px-8 py-2.5 rounded-lg hover:bg-blue-700 font-medium shadow-md w-full md:w-auto">Save Entry</button>
+                <button onclick="clearForm('xerox')" class="btn-action bg-white text-gray-700 border border-gray-300 px-6 py-2.5 rounded-lg hover:bg-gray-50 font-medium shadow-sm">Clear</button>
+            </div>
+        </div>
+
+        <div class="card overflow-x-auto">
+            <h3 class="text-lg font-bold text-gray-700 mb-4 border-b pb-2">Xerox History (Oldest First)</h3>
+            <table class="w-full text-sm text-left">
+                <thead class="table-header">
+                    <tr><th class="pl-4">Date</th><th>Status</th><th>Copies</th><th>Exp</th><th>Net Earn</th><th>Yasmin</th><th>Action</th></tr>
+                </thead>
+                <tbody id="x_table_body" class="text-gray-600"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 3: STUDIO
+         ========================================================= -->
+    <div id="studio" class="tab-content">
+        <div class="card border-l-4 border-purple-500">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-gray-800">Studio Daily Entry</h2>
+                <span class="bg-purple-100 text-purple-800 text-xs font-semibold px-2.5 py-0.5 rounded">Photo Works</span>
+            </div>
+
+            <div class="input-group mb-6 w-full md:w-1/4">
+                <label>Date</label>
+                <input type="date" id="s_date">
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-end">
+                <div class="bg-gray-50 p-3 rounded-lg border border-gray-100 hover:border-purple-200 transition-colors">
+                    <div class="text-xs font-bold text-purple-600 mb-2 uppercase">Passport Size</div>
+                    <div class="space-y-2">
+                        <input type="number" id="s_pp_cnt" placeholder="Count" oninput="calcStudio()" class="w-full p-2 border rounded text-sm">
+                        <input type="number" id="s_pp_amt" placeholder="Amount (₹)" oninput="calcStudio()" class="w-full p-2 border rounded text-sm">
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-3 rounded-lg border border-gray-100 hover:border-purple-200 transition-colors">
+                    <div class="text-xs font-bold text-purple-600 mb-2 uppercase">Maxi Size</div>
+                    <div class="space-y-2">
+                        <input type="number" id="s_maxi_cnt" placeholder="Count" oninput="calcStudio()" class="w-full p-2 border rounded text-sm">
+                        <input type="number" id="s_maxi_amt" placeholder="Amount (₹)" oninput="calcStudio()" class="w-full p-2 border rounded text-sm">
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-3 rounded-lg border border-gray-100 hover:border-purple-200 transition-colors">
+                    <div class="text-xs font-bold text-purple-600 mb-2 uppercase">Frame Work</div>
+                    <div class="space-y-2">
+                        <input type="number" id="s_frame_cnt" placeholder="Count" oninput="calcStudio()" class="w-full p-2 border rounded text-sm">
+                        <input type="number" id="s_frame_amt" placeholder="Amount (₹)" oninput="calcStudio()" class="w-full p-2 border rounded text-sm">
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-3 rounded-lg border border-gray-100 hover:border-purple-200 transition-colors">
+                    <div class="text-xs font-bold text-purple-600 mb-2 uppercase">Lamination</div>
+                    <div class="space-y-2">
+                        <input type="number" id="s_lam_cnt" placeholder="Count" oninput="calcStudio()" class="w-full p-2 border rounded text-sm">
+                        <input type="number" id="s_lam_amt" placeholder="Amount (₹)" oninput="calcStudio()" class="w-full p-2 border rounded text-sm">
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 bg-purple-50 p-4 rounded-lg border border-purple-100 text-center shadow-sm">
+                <span class="text-purple-900 text-sm font-bold uppercase tracking-wider">Total Collection</span>
+                <div class="text-3xl font-extrabold text-purple-700 mt-1">₹ <span id="s_total_display">0</span></div>
+            </div>
+
+            <div class="mt-8 flex gap-3">
+                <button id="btn_save_studio" onclick="saveStudio()" class="btn-action bg-purple-600 text-white px-8 py-2.5 rounded-lg hover:bg-purple-700 font-medium shadow-md w-full md:w-auto">Save Studio Entry</button>
+                <button onclick="clearForm('studio')" class="btn-action bg-white text-gray-700 border border-gray-300 px-6 py-2.5 rounded-lg hover:bg-gray-50 font-medium shadow-sm">Clear</button>
+            </div>
+        </div>
+
+        <div class="card overflow-x-auto">
+            <h3 class="text-lg font-bold text-gray-700 mb-4 border-b pb-2">Studio History (Oldest First)</h3>
+            <table class="w-full text-sm text-left">
+                <thead class="table-header">
+                    <tr><th class="pl-4">Date</th><th>Passport</th><th>Maxi</th><th>Frame</th><th>Lami</th><th>Total Amt</th><th>Action</th></tr>
+                </thead>
+                <tbody id="s_table_body" class="text-gray-600"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 4: EVENT MANAGER (VIEW-ONLY SYNCED DIRECTORY)
+         ========================================================= -->
+    <div id="event" class="tab-content">
+        <div class="card border-l-4 border-pink-500 overflow-x-auto">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-4 border-b pb-3">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                        <span>🎉</span> Event Bookings & Staff Duty WhatsApp Share
+                    </h2>
+                    <p class="text-xs text-gray-500">View-only schedule automatically synced from <strong>Studio & Event Billing (Invoice)</strong>. Click <strong>View</strong> on any event to inspect full details.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="bg-pink-100 text-pink-800 text-xs font-bold px-3 py-1 rounded-full border border-pink-200">🔒 View-Only Synced</span>
+                </div>
+            </div>
+
+            <table class="w-full text-sm text-left">
+                <thead class="table-header">
+                    <tr>
+                        <th class="pl-4">Party & Ref</th>
+                        <th>Event Details (Multi-Day)</th>
+                        <th>Countdown</th>
+                        <th>Assigned Staff (WhatsApp)</th>
+                        <th>Total / Paid</th>
+                        <th>Pending</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="e_table_body" class="text-gray-600"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 5: FINANCIAL CALENDAR (Click Event -> Open View in Events Tab)
+         ========================================================= -->
+    <div id="calendar" class="tab-content">
+        <div class="card border-l-4 border-indigo-500">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-xl font-bold text-indigo-800">Financial & Event Calendar</h2>
+                    <p class="text-xs text-slate-500">Click any event badge on the calendar (supports multi-day events) to open its full View details in the Events tab</p>
+                </div>
+                <div class="flex gap-2">
+                    <select id="cal_month" onchange="renderCalendar()" class="border-indigo-200 p-2 rounded text-sm font-semibold text-indigo-700 bg-indigo-50"></select>
+                    <select id="cal_year" onchange="renderCalendar()" class="border-indigo-200 p-2 rounded text-sm font-semibold text-indigo-700 bg-indigo-50"></select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1 text-center font-bold text-gray-400 mb-2 text-xs uppercase tracking-wide">
+                <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+            <div id="calendar_grid" class="grid grid-cols-7 gap-2"></div>
+
+            <div class="mt-6 flex flex-wrap gap-4 text-xs text-gray-600 bg-gray-50 p-3 rounded-lg">
+                <div class="flex items-center"><div class="w-3 h-3 bg-pink-100 border border-pink-300 rounded mr-2"></div> <strong>Pink (Clickable):</strong> Event Booked (All Scheduled Dates) — Click to View Details</div>
+                <div class="flex items-center"><div class="w-3 h-3 bg-green-100 border border-green-300 rounded mr-2"></div> <strong>Green:</strong> Total Cash + UPI Collected</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 6: STAFF MANAGEMENT & EVENT PAYMENTS
+         ========================================================= -->
+    <div id="staff" class="tab-content">
+        <!-- Section A: Staff Directory -->
+        <div class="card border-l-4 border-indigo-600">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-800">Staff Management Directory</h2>
+                    <p class="text-xs text-gray-500">Add photographers, editors, and assistants with contact & designation (Their mobile shows on bills booked by them)</p>
+                </div>
+                <span class="bg-indigo-100 text-indigo-800 text-xs font-semibold px-2.5 py-0.5 rounded">Team</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end mb-4">
+                <div class="input-group"><label>Staff Name *</label><input type="text" id="st_name" placeholder="Full Name"></div>
+                <div class="input-group"><label>Contact (Bill & WhatsApp) *</label><input type="text" id="st_mobile" placeholder="10-digit Mobile"></div>
+                <div class="input-group"><label>Designation *</label><input type="text" id="st_designation" list="designation-list" placeholder="Photographer / Editor"></div>
+                <div class="input-group"><label>Daily Rate (₹)</label><input type="number" id="st_salary" placeholder="0"></div>
+                <div class="flex gap-2">
+                    <button id="btn_save_staff" onclick="saveStaffMember()" class="btn-action bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-lg text-sm font-bold w-full">Save Staff</button>
+                    <button onclick="clearStaffForm()" class="btn-action bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2.5 rounded-lg text-sm font-bold">Clear</button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto mt-4">
+                <table class="w-full text-sm text-left">
+                    <thead class="table-header">
+                        <tr>
+                            <th class="pl-4">Name</th>
+                            <th>Contact</th>
+                            <th>Designation</th>
+                            <th>Daily Rate</th>
+                            <th>Assigned Events</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staff_directory_body" class="text-gray-700"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Section B: Staff Payment Linked to Events -->
+        <div class="card border-l-4 border-amber-500">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-800">Staff Event Payments (Linked to Events)</h2>
+                    <p class="text-xs text-gray-500">Record shoot payouts or event allowances linked to specific bookings</p>
+                </div>
+                <span class="bg-amber-100 text-amber-800 text-xs font-semibold px-2.5 py-0.5 rounded">Event Payouts</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-6 gap-4 items-end">
+                <div class="input-group md:col-span-2">
+                    <label>Select Event *</label>
+                    <select id="sp_event_select" onchange="filterStaffForSelectedEvent()"></select>
+                </div>
+                <div class="input-group">
+                    <label>Select Staff *</label>
+                    <select id="sp_staff_select"></select>
+                </div>
+                <div class="input-group">
+                    <label>Payment Date *</label>
+                    <input type="date" id="sp_date">
+                </div>
+                <div class="input-group">
+                    <label>Amount (₹) *</label>
+                    <input type="number" id="sp_amount" placeholder="0">
+                </div>
+                <div class="input-group">
+                    <label>Mode</label>
+                    <select id="sp_mode">
+                        <option value="Cash">Cash</option>
+                        <option value="UPI">UPI</option>
+                    </select>
+                </div>
+                <div class="input-group md:col-span-4">
+                    <label>Remarks / Work Role</label>
+                    <input type="text" id="sp_note" placeholder="e.g. Candid Shoot Full Day / Album Design">
+                </div>
+                <div class="md:col-span-2 flex gap-2">
+                    <button id="btn_save_sp" onclick="saveStaffPayment()" class="btn-action bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-lg text-sm font-bold w-full">Save Payment</button>
+                    <button onclick="clearStaffPaymentForm()" class="btn-action bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2.5 rounded-lg text-sm font-bold">Clear</button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto mt-6">
+                <table class="w-full text-sm text-left">
+                    <thead class="table-header">
+                        <tr>
+                            <th class="pl-4">Pay Date</th>
+                            <th>Staff Name</th>
+                            <th>Linked Event (Date)</th>
+                            <th>Amount</th>
+                            <th>Mode</th>
+                            <th>Remarks</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sp_table_body" class="text-gray-700"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 7: REPORTS
+         ========================================================= -->
+    <div id="report" class="tab-content">
+        <div class="card border-l-4 border-green-500">
+            <h2 class="text-xl font-bold mb-6 text-gray-800">Business, Staff & Reference Reports</h2>
+
+            <div class="bg-gradient-to-r from-gray-50 to-gray-100 p-5 rounded-lg mb-8 border border-gray-200">
+                <h3 class="font-bold text-xs mb-3 uppercase text-gray-500 tracking-wider">Date Range Filter</h3>
+                <div class="flex flex-col md:flex-row gap-5 items-end">
+                    <div class="input-group w-full md:w-1/3">
+                        <label>Start Date</label>
+                        <input type="date" id="report_start" onchange="renderReportPreviews()">
+                    </div>
+                    <div class="input-group w-full md:w-1/3">
+                        <label>End Date</label>
+                        <input type="date" id="report_end" onchange="renderReportPreviews()">
+                    </div>
+                    <div class="pb-2 text-xs text-gray-500 italic w-full md:w-1/3">Leave blank to include all history.</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div class="border border-green-100 bg-green-50 p-5 rounded-lg text-center hover:shadow-md transition">
+                    <div class="text-3xl mb-2">📄</div>
+                    <h3 class="font-bold text-base mb-1 text-green-900">Xerox Report</h3>
+                    <p class="text-xs text-green-700 mb-3">Copies, expenses & net earnings</p>
+                    <button onclick="exportToCSV('xerox')" class="btn-action bg-green-600 text-white px-4 py-2 rounded w-full shadow text-xs font-bold">Download CSV</button>
+                </div>
+                <div class="border border-purple-100 bg-purple-50 p-5 rounded-lg text-center hover:shadow-md transition">
+                    <div class="text-3xl mb-2">📷</div>
+                    <h3 class="font-bold text-base mb-1 text-purple-900">Studio Report</h3>
+                    <p class="text-xs text-purple-700 mb-3">Passport, Maxi, Frame & Lamination</p>
+                    <button onclick="exportToCSV('studio')" class="btn-action bg-purple-600 text-white px-4 py-2 rounded w-full shadow text-xs font-bold">Download CSV</button>
+                </div>
+                <div class="border border-pink-100 bg-pink-50 p-5 rounded-lg text-center hover:shadow-md transition">
+                    <div class="text-3xl mb-2">🎉</div>
+                    <h3 class="font-bold text-base mb-1 text-pink-900">Event & Cash/UPI Report</h3>
+                    <p class="text-xs text-pink-700 mb-3">Bookings, Cash/UPI splits & pending</p>
+                    <button onclick="exportToCSV('event')" class="btn-action bg-pink-600 text-white px-4 py-2 rounded w-full shadow text-xs font-bold">Download CSV</button>
+                </div>
+                <div class="border border-indigo-100 bg-indigo-50 p-5 rounded-lg text-center hover:shadow-md transition">
+                    <div class="text-3xl mb-2">🧑‍💼</div>
+                    <h3 class="font-bold text-base mb-1 text-indigo-900">Staff Report</h3>
+                    <p class="text-xs text-indigo-700 mb-3">Assigned events & event shoot payouts</p>
+                    <button onclick="exportToCSV('staff')" class="btn-action bg-indigo-600 text-white px-4 py-2 rounded w-full shadow text-xs font-bold">Download Staff CSV</button>
+                </div>
+                <div class="border border-amber-100 bg-amber-50 p-5 rounded-lg text-center hover:shadow-md transition">
+                    <div class="text-3xl mb-2">🔗</div>
+                    <h3 class="font-bold text-base mb-1 text-amber-900">Reference Report</h3>
+                    <p class="text-xs text-amber-700 mb-3">Bookings & revenue grouped by Reference</p>
+                    <button onclick="exportToCSV('reference')" class="btn-action bg-amber-600 text-white px-4 py-2 rounded w-full shadow text-xs font-bold">Download Reference CSV</button>
+                </div>
+            </div>
+
+            <!-- Live Summary Tables for Staff Report & Reference Report -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
+                <div class="border border-slate-200 rounded-xl p-4 bg-white">
+                    <h3 class="font-bold text-sm uppercase text-indigo-800 mb-3 border-b pb-2">Live Staff Performance & Payout Summary</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead class="table-header">
+                                <tr><th>Staff</th><th>Role</th><th>Assigned Events</th><th>Event Shoot Paid</th></tr>
+                            </thead>
+                            <tbody id="report_staff_preview"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="border border-slate-200 rounded-xl p-4 bg-white">
+                    <h3 class="font-bold text-sm uppercase text-amber-800 mb-3 border-b pb-2">Live Booking Reference Summary</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead class="table-header">
+                                <tr><th>Reference</th><th>Bookings</th><th>Total Value</th><th>Collected</th><th>Pending</th></tr>
+                            </thead>
+                            <tbody id="report_ref_preview"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 8: GALLERY (Empty Placeholder Tab)
+         ========================================================= -->
+    <div id="gallery" class="tab-content">
+        <div class="card border-l-4 border-pink-400 text-center py-16">
+            <div class="text-5xl mb-3">🖼️</div>
+            <h2 class="text-2xl font-bold text-slate-800">Gallery</h2>
+            <p class="text-sm text-slate-500 mt-1">Ready for your custom gallery features.</p>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 9: MULTIPLE DRIVE SYNC (Empty Placeholder Tab)
+         ========================================================= -->
+    <div id="drive" class="tab-content">
+        <div class="card border-l-4 border-sky-400 text-center py-16">
+            <div class="text-5xl mb-3">☁️</div>
+            <h2 class="text-2xl font-bold text-slate-800">Multiple Drive Sync</h2>
+            <p class="text-sm text-slate-500 mt-1">Ready for your Google Drive sync features.</p>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 10: PHOTO BOOTH (Empty Placeholder Tab)
+         ========================================================= -->
+    <div id="photobooth" class="tab-content">
+        <div class="card border-l-4 border-violet-400 text-center py-16">
+            <div class="text-5xl mb-3">📸</div>
+            <h2 class="text-2xl font-bold text-slate-800">Photo Booth</h2>
+            <p class="text-sm text-slate-500 mt-1">Ready for your Photo Booth module.</p>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 11: DELETE HISTORY (Trash & Restore Audit Log)
+         ========================================================= -->
+    <div id="deleted" class="tab-content">
+        <div class="card border-l-4 border-red-500">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-6 border-b pb-3">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800">Delete History (Audit & Restore)</h2>
+                    <p class="text-xs text-slate-500">All deleted bills, events, Xerox, studio, and staff payment records are archived here</p>
+                </div>
+                <button onclick="emptyDeleteHistory()" class="btn-action bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 px-4 py-2 rounded-lg text-xs font-bold">Empty Delete History</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="table-header">
+                        <tr>
+                            <th class="pl-4">Deleted On</th>
+                            <th>Module</th>
+                            <th>Record Summary</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="deleted_table_body" class="text-slate-600"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 12: SETTINGS (Invoice Config, Logo, Signature, Xerox Cost, Backup)
+         ========================================================= -->
+    <div id="settings" class="tab-content">
+        <div class="card border-l-4 border-slate-600">
+            <h2 class="text-xl font-bold mb-6 text-gray-800">System & Studio Settings</h2>
+
+            <!-- Invoice & Xerox Configuration -->
+            <div class="mb-8 border-b border-gray-100 pb-8">
+                <h3 class="font-bold text-gray-700 mb-4 text-sm uppercase">Invoice & Xerox Configuration</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="input-group">
+                        <label>Next / Starting Bill No (Min 3 Digits)</label>
+                        <input type="number" id="set_next_bill_no" onchange="updateSettings()">
+                    </div>
+                    <div class="input-group">
+                        <label>Cost per Xerox Copy (₹)</label>
+                        <input type="number" id="set_xerox_cost" onchange="updateSettings()" class="bg-yellow-50 border-yellow-200">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Logo & Signature Upload / Remove -->
+            <div class="mb-8 border-b border-gray-100 pb-8">
+                <h3 class="font-bold text-gray-700 mb-4 text-sm uppercase">Invoice Logo & Authorized Signature</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Studio Logo -->
+                    <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-2">Studio Logo (Displayed Above Title on Bill)</label>
+                        <div class="h-24 bg-white border border-dashed border-slate-300 rounded-lg flex items-center justify-center mb-3 overflow-hidden">
+                            <img id="set_logo_preview" class="max-h-20 max-w-full object-contain hidden" alt="Logo Preview">
+                            <span id="set_logo_placeholder" class="text-xs text-slate-400">No Logo Uploaded</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <label class="btn-action bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold cursor-pointer">
+                                Upload & Save Logo
+                                <input type="file" accept="image/*" onchange="uploadBrandingImage(event, 'logo')" class="hidden">
+                            </label>
+                            <button type="button" onclick="removeBrandingImage('logo')" class="btn-action bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-2 rounded-lg text-xs font-bold">Remove Logo</button>
+                        </div>
+                    </div>
+
+                    <!-- Authorized Signature -->
+                    <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-2">Authorized Signature (Bottom Right of Bill)</label>
+                        <div class="h-24 bg-white border border-dashed border-slate-300 rounded-lg flex items-center justify-center mb-3 overflow-hidden">
+                            <img id="set_sig_preview" class="max-h-20 max-w-full object-contain hidden" alt="Signature Preview">
+                            <span id="set_sig_placeholder" class="text-xs text-slate-400">No Signature Uploaded</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <label class="btn-action bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold cursor-pointer">
+                                Upload & Save Signature
+                                <input type="file" accept="image/*" onchange="uploadBrandingImage(event, 'signature')" class="hidden">
+                            </label>
+                            <button type="button" onclick="removeBrandingImage('signature')" class="btn-action bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-2 rounded-lg text-xs font-bold">Remove Signature</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Device Notifications -->
+            <div class="mb-8 border-b border-gray-100 pb-8">
+                <h3 class="font-bold text-gray-700 mb-3 text-sm uppercase">Device Reminders (7, 5, 3 Days Left)</h3>
+                <p class="text-xs text-slate-500 mb-3">Enable browser/device notifications to get automatic popups for upcoming events (7, 5, and 3 days left) for both Studio and Assigned Staff.</p>
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="requestDeviceNotificationPermission()" class="btn-action bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-lg text-xs font-bold">🔔 Enable Device Notifications</button>
+                    <button onclick="sendTestNotification()" class="btn-action bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-4 py-2 rounded-lg text-xs font-bold">Send Test Notification</button>
+                </div>
+            </div>
+
+            <!-- Data & Backup -->
+            <div>
+                <h3 class="font-bold text-gray-700 mb-3 text-sm uppercase">Data & Backup</h3>
+                <div class="flex flex-wrap gap-4">
+                    <button onclick="exportData()" class="btn-action bg-blue-50 text-blue-700 border border-blue-200 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-100">Backup Data (JSON)</button>
+                    <input type="file" id="import_file" onchange="importData(this)" class="hidden">
+                    <button onclick="document.getElementById('import_file').click()" class="btn-action bg-green-50 text-green-700 border border-green-200 px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-100">Restore Data</button>
+                    <div class="flex-grow"></div>
+                    <button onclick="resetData()" class="btn-action bg-red-50 text-red-700 border border-red-200 px-4 py-2 rounded-lg text-sm font-medium hover:bg-red-100">Reset System</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 13: CORE (PASSWORD-PROTECTED CLOUD SYNC & CORE STUDIO IDENTITY)
+         ========================================================= -->
+    <div id="core" class="tab-content">
+        <!-- LOCKED GATE VIEW -->
+        <div id="core-lock-screen" class="card border-l-4 border-amber-500 max-w-md mx-auto my-8 text-center py-10 px-6">
+            <div class="w-16 h-16 bg-amber-100 text-amber-700 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4 shadow-inner">🔐</div>
+            <h2 class="text-xl font-extrabold text-slate-800">Core Settings Protected</h2>
+            <p class="text-xs text-slate-500 mt-1 mb-6">Enter the Core Administrator Password to view and update Google Sheet Cloud Sync and Studio Identity details.</p>
+            <form onsubmit="unlockCoreTab(event)" class="space-y-4 text-left">
+                <div class="input-group">
+                    <label>Core Password</label>
+                    <div class="relative">
+                        <input type="password" id="core_password_input" placeholder="Enter Core Password" autocomplete="off" class="pr-16">
+                        <button type="button" onclick="toggleCorePasswordVisibility()" id="btn-toggle-core-pwd" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-500 hover:text-slate-800">Show</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn-action w-full bg-slate-900 hover:bg-black text-white py-2.5 rounded-lg text-xs font-extrabold uppercase tracking-wider shadow-md">Unlock Core Tab</button>
+            </form>
+        </div>
+
+        <!-- UNLOCKED CORE CONTENT (Hidden until password verified) -->
+        <div id="core-unlocked-content" class="hidden space-y-6">
+            <div class="flex flex-wrap justify-between items-center gap-3 bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-lg">🛡️</span>
+                    <div>
+                        <div class="text-sm font-extrabold">Core System Controls Unlocked</div>
+                        <div class="text-[11px] text-slate-300">Authorized access to Cloud Sync endpoint & Studio Profile identity</div>
+                    </div>
+                </div>
+                <button type="button" onclick="lockCoreTab()" class="btn-action bg-white/15 hover:bg-white/25 text-white border border-white/20 px-3.5 py-1.5 rounded-lg text-xs font-bold">🔒 Lock Core Tab</button>
+            </div>
+
+            <!-- 1. GOOGLE SHEET TWO-WAY CLOUD SYNC -->
+            <div class="card border-l-4 border-emerald-600">
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-4 border-b border-slate-100 pb-3">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                            <span>☁️</span> Google Sheet Two-Way Cloud Sync
+                        </h2>
+                        <p class="text-xs text-slate-500">Connect your deployed Google Apps Script Web App URL to sync all records across multiple devices & staff in real time. (Logo & Signature stay saved locally in this browser).</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="settings-sync-status-badge" class="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1 rounded-full border border-slate-200">Not Connected</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+                    <div class="input-group lg:col-span-7">
+                        <label>Google Apps Script Web App URL</label>
+                        <input type="url" id="set_sheet_web_app_url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" onchange="saveSheetSyncConfig()">
+                    </div>
+                    <div class="input-group lg:col-span-2">
+                        <label>Auto-Sync Interval</label>
+                        <select id="set_auto_sync_sec" onchange="saveSheetSyncConfig()">
+                            <option value="15">Every 15 sec</option>
+                            <option value="25" selected>Every 25 sec</option>
+                            <option value="60">Every 60 sec</option>
+                            <option value="0">Manual Only</option>
+                        </select>
+                    </div>
+                    <div class="lg:col-span-3 flex flex-wrap gap-2">
+                        <button type="button" onclick="testSheetConnection()" class="btn-action bg-slate-800 hover:bg-black text-white px-3.5 py-2.5 rounded-lg text-xs font-bold flex-1">Test Link</button>
+                        <button type="button" onclick="manualSyncNow()" class="btn-action bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg text-xs font-bold flex-1 shadow-sm">🔄 Sync Now</button>
+                    </div>
+                </div>
+
+                <div class="mt-3 flex flex-wrap justify-between items-center gap-2 text-[11px] text-slate-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+                    <div>Last Synced: <strong id="settings-last-synced" class="text-slate-700">Never</strong></div>
+                    <div class="flex gap-3">
+                        <button type="button" onclick="forcePullFromCloud()" class="text-indigo-600 font-bold hover:underline">⬇️ Pull Latest from Sheet</button>
+                        <button type="button" onclick="forcePushToCloud()" class="text-emerald-700 font-bold hover:underline">⬆️ Push Local to Sheet</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. SYSTEM & STUDIO SETTINGS (CORE IDENTITY ONLY) -->
+            <div class="card border-l-4 border-indigo-600">
+                <div class="mb-4 border-b border-slate-100 pb-3">
+                    <h2 class="text-xl font-bold text-slate-800">System & Studio Settings</h2>
+                    <p class="text-xs text-slate-500">Core Studio Name, Address & Fallback Contact Numbers displayed on printed invoices</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="input-group">
+                        <label>Studio Name</label>
+                        <input type="text" id="set_studio_name" onchange="updateCoreStudioSettings()">
+                    </div>
+                    <div class="input-group md:col-span-2">
+                        <label>Studio Address</label>
+                        <input type="text" id="set_studio_address" onchange="updateCoreStudioSettings()">
+                    </div>
+                    <div class="input-group">
+                        <label>Fallback Studio Mobile Numbers</label>
+                        <input type="text" id="set_studio_mobile" onchange="updateCoreStudioSettings()">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- DATALISTS FOR QUICK AUTOCOMPLETE -->
+<datalist id="event-types-list">
+    <option value="Wedding">
+    <option value="Reception">
+    <option value="Engagement">
+    <option value="Birthday">
+    <option value="Puberty Function">
+    <option value="Ear Piercing">
+    <option value="Baby Shower">
+    <option value="Outdoor Shoot">
+    <option value="Corporate Event">
+</datalist>
+
+<datalist id="designation-list">
+    <option value="Candid Photographer">
+    <option value="Traditional Photographer">
+    <option value="Videographer">
+    <option value="Drone Operator">
+    <option value="Album Designer / Editor">
+    <option value="Lighting Assistant">
+    <option value="Studio Manager">
+</datalist>
+
+<!-- VIEW-ONLY EVENT DETAILS MODAL -->
+<div id="event-view-modal" class="no-print hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+        <div class="bg-gradient-to-r from-pink-700 to-indigo-800 text-white px-5 py-4 flex justify-between items-center sticky top-0 z-10">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="bg-white/20 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded">View Only</span>
+                    <span id="evm-bill-no" class="text-xs font-bold text-amber-300"></span>
+                </div>
+                <h3 id="evm-title" class="text-lg font-extrabold mt-0.5">Event Details</h3>
+            </div>
+            <button onclick="closeEventViewModal()" class="bg-white/15 hover:bg-white/25 rounded-lg w-8 h-8 flex items-center justify-center font-bold text-lg">✕</button>
+        </div>
+
+        <div id="event-view-modal-body" class="p-5 space-y-5 text-sm">
+            <!-- Populated dynamically -->
+        </div>
+
+        <div class="bg-slate-50 px-5 py-3.5 border-t border-slate-200 flex flex-wrap justify-between items-center gap-2 sticky bottom-0">
+            <span class="text-[11px] text-slate-500 font-medium">Read-only view synced from Invoice</span>
+            <button onclick="closeEventViewModal()" class="btn-action bg-slate-800 hover:bg-black text-white px-5 py-2 rounded-lg text-xs font-bold">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- CUSTOM TOAST NOTIFICATION CONTAINER (No alert() used) -->
+<div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+<!-- CUSTOM CONFIRM MODAL (No confirm() used) -->
+<div id="confirm-modal" class="no-print hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+        <h3 class="text-lg font-bold text-slate-800 mb-2" id="confirm-title">Confirm Action</h3>
+        <p class="text-sm text-slate-600 mb-6" id="confirm-message">Are you sure?</p>
+        <div class="flex justify-end gap-3">
+            <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50">Cancel</button>
+            <button id="confirm-yes-btn" class="px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-bold hover:bg-red-700">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// =========================================================================
+// 1. GLOBAL STATE, LOCALSTORAGE & GOOGLE SHEETS TWO-WAY SYNC ENGINE
+// =========================================================================
+const STORAGE_KEY = 'tomAndJerryStudioData_v1';
+const SYNC_CFG_KEY = 'tomAndJerryStudioSyncCfg_v1';
+
+let syncConfig = JSON.parse(localStorage.getItem(SYNC_CFG_KEY)) || {
+    webAppUrl: '',
+    autoSyncSec: 25,
+    lastSyncedAt: '',
+    pendingDeletes: [] // [{ collection, id, deletedAtTs }]
+};
+if (!Array.isArray(syncConfig.pendingDeletes)) syncConfig.pendingDeletes = [];
+
+let isSyncingNow = false;
+let autoSyncTimerId = null;
+
+function saveSyncConfigState() {
+    localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncConfig));
+}
+
+const defaultData = {
+    settings: {
+        studioName: 'Tom and Jerry Studio',
+        studioAddress: 'NEAR PAPPIREDDIPATTI BUS STAND, DHARMAPURI, 636905',
+        studioMobile: '9092121816, 8667524955',
+        nextBillNo: 1001,
+        xeroxCost: 1,
+        logo: '',
+        signature: '',
+        billPageSize: 'A4',
+        billFontSize: 13,
+        staff: []
+    },
+    invoices: [],
+    xerox: [],
+    studio: [],
+    events: [],
+    staffPayments: [],
+    deletedHistory: []
+};
+
+let appData = JSON.parse(localStorage.getItem(STORAGE_KEY));
+if (!appData) {
+    const legacy = JSON.parse(localStorage.getItem('bismiStudioData'));
+    if (legacy) {
+        appData = {
+            ...defaultData,
+            xerox: legacy.xerox || [],
+            studio: legacy.studio || [],
+            settings: {
+                ...defaultData.settings,
+                xeroxCost: (legacy.settings && legacy.settings.xeroxCost) || 1,
+                staff: (legacy.settings && legacy.settings.staff) ? legacy.settings.staff.map(s => ({
+                    designation: 'Photographer',
+                    ...s
+                })) : []
+            }
+        };
+    } else {
+        appData = JSON.parse(JSON.stringify(defaultData));
+    }
+}
+
+// Ensure all arrays exist
+['invoices', 'xerox', 'studio', 'events', 'staffPayments', 'deletedHistory'].forEach(k => {
+    if (!Array.isArray(appData[k])) appData[k] = [];
+});
+appData.settings = { ...defaultData.settings, ...appData.settings };
+
+// Working state for Invoice dynamic installments, event dates, and event times
+let invInstallments = [];
+let invEventDates = [];
+let invEventTimes = [];
+let editingInvoiceId = null;
+let editingId = null;
+let editingType = null;
+let editingStaffId = null;
+let editingSpId = null;
+let confirmCallback = null;
+let pendingResetAfterPrint = false;
+
+function saveData(skipCloudPush = false) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    if (!skipCloudPush && syncConfig.webAppUrl) {
+        scheduleCloudPush();
+    }
+}
+
+let pushDebounceTimer = null;
+function scheduleCloudPush() {
+    clearTimeout(pushDebounceTimer);
+    pushDebounceTimer = setTimeout(() => {
+        syncWithGoogleSheet('sync', true);
+    }, 600);
+}
+
+function updateSyncStatusUI(state, detailText = '') {
+    const dot = document.getElementById('cloud-sync-dot');
+    const label = document.getElementById('cloud-sync-label');
+    const badge = document.getElementById('settings-sync-status-badge');
+    const lastEl = document.getElementById('settings-last-synced');
+
+    if (lastEl && syncConfig.lastSyncedAt) {
+        lastEl.innerText = syncConfig.lastSyncedAt;
+    }
+
+    if (!syncConfig.webAppUrl) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-300';
+        if (label) label.innerText = 'Local Only';
+        if (badge) {
+            badge.className = 'bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1 rounded-full border border-slate-200';
+            badge.innerText = 'Not Connected';
+        }
+        return;
+    }
+
+    if (state === 'syncing') {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-ping';
+        if (label) label.innerText = 'Syncing...';
+        if (badge) {
+            badge.className = 'bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full border border-amber-200';
+            badge.innerText = 'Syncing with Sheet...';
+        }
+    } else if (state === 'online') {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        if (label) label.innerText = 'Sheet Synced';
+        if (badge) {
+            badge.className = 'bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full border border-emerald-200';
+            badge.innerText = detailText || 'Connected & Synced';
+        }
+    } else if (state === 'error') {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-red-400';
+        if (label) label.innerText = 'Sync Retry';
+        if (badge) {
+            badge.className = 'bg-red-100 text-red-700 text-xs font-bold px-3 py-1 rounded-full border border-red-200';
+            badge.innerText = detailText || 'Sync Error (Saved Locally)';
+        }
+    }
+}
+
+function initCloudSyncUIAndPolling() {
+    const urlInput = document.getElementById('set_sheet_web_app_url');
+    const secSel = document.getElementById('set_auto_sync_sec');
+    if (urlInput) urlInput.value = syncConfig.webAppUrl || '';
+    if (secSel) secSel.value = String(syncConfig.autoSyncSec ?? 25);
+
+    updateSyncStatusUI(syncConfig.webAppUrl ? 'online' : 'local');
+    restartAutoSyncPolling();
+
+    if (syncConfig.webAppUrl) {
+        // Pull latest data immediately when opening on any device
+        syncWithGoogleSheet('sync', true);
+    }
+}
+
+function saveSheetSyncConfig() {
+    const url = (document.getElementById('set_sheet_web_app_url').value || '').trim();
+    const sec = parseInt(document.getElementById('set_auto_sync_sec').value, 10);
+    syncConfig.webAppUrl = url;
+    syncConfig.autoSyncSec = isNaN(sec) ? 25 : sec;
+    saveSyncConfigState();
+    restartAutoSyncPolling();
+
+    if (url) {
+        updateSyncStatusUI('syncing');
+        syncWithGoogleSheet('sync', false);
+    } else {
+        updateSyncStatusUI('local');
+        showToast('Google Sheet URL cleared (Local mode)', 'info');
+    }
+}
+
+function restartAutoSyncPolling() {
+    if (autoSyncTimerId) {
+        clearInterval(autoSyncTimerId);
+        autoSyncTimerId = null;
+    }
+    const sec = parseInt(syncConfig.autoSyncSec, 10);
+    if (syncConfig.webAppUrl && sec > 0) {
+        autoSyncTimerId = setInterval(() => {
+            // Avoid interrupting user while actively typing inside an input/textarea
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag);
+            if (!isTyping && !editingInvoiceId && !editingId && !editingStaffId && !editingSpId) {
+                syncWithGoogleSheet('pull', true);
+            }
+        }, sec * 1000);
+    }
+}
+
+function buildCloudSafePayload() {
+    // Keep Logo & Signature strictly in browser localStorage (never exceed 50k cell limit in Google Sheets)
+    const cleanSettings = { ...appData.settings };
+    delete cleanSettings.logo;
+    delete cleanSettings.signature;
+
+    return {
+        settings: cleanSettings,
+        invoices: appData.invoices || [],
+        events: appData.events || [],
+        xerox: appData.xerox || [],
+        studio: appData.studio || [],
+        staffPayments: appData.staffPayments || [],
+        deletedHistory: appData.deletedHistory || []
+    };
+}
+
+function applyMergedCloudData(cloudData) {
+    if (!cloudData || typeof cloudData !== 'object') return;
+
+    // Preserve local browser's Logo & Signature
+    const localLogo = appData.settings.logo || '';
+    const localSig = appData.settings.signature || '';
+
+    appData.settings = {
+        ...defaultData.settings,
+        ...(cloudData.settings || {}),
+        logo: localLogo,
+        signature: localSig,
+        staff: Array.isArray(cloudData.settings && cloudData.settings.staff) ? cloudData.settings.staff : (appData.settings.staff || [])
+    };
+
+    ['invoices', 'events', 'xerox', 'studio', 'staffPayments', 'deletedHistory'].forEach(col => {
+        if (Array.isArray(cloudData[col])) {
+            appData[col] = cloudData[col];
+        }
+    });
+
+    // Save locally without re-triggering a push loop
+    saveData(true);
+    applyStudioBranding();
+    initPrintPreferences();
+    refreshAll();
+    if (!editingInvoiceId && !document.getElementById('inv_party_name').value.trim()) {
+        document.getElementById('inv_bill_no').value = getNextBillNumberString();
+    }
+}
+
+async function syncWithGoogleSheet(mode = 'sync', silent = false) {
+    if (!syncConfig.webAppUrl) {
+        if (!silent) {
+            switchTab('core');
+            showToast('Unlock Core tab and paste your Google Apps Script Web App URL first', 'warn');
+        }
+        return;
+    }
+    if (isSyncingNow) return;
+    isSyncingNow = true;
+    updateSyncStatusUI('syncing');
+
+    try {
+        const bodyPayload = mode === 'pull'
+            ? { action: 'pull' }
+            : {
+                action: 'sync',
+                data: buildCloudSafePayload(),
+                deletedRecords: syncConfig.pendingDeletes || []
+            };
+
+        const response = await fetch(syncConfig.webAppUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(bodyPayload)
+        });
+
+        const result = await response.json();
+        if (result.status !== 'ok') {
+            throw new Error(result.message || 'Sync failed');
+        }
+
+        if (mode === 'sync') {
+            syncConfig.pendingDeletes = [];
+        }
+        syncConfig.lastSyncedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' (' + formatDateDisplay(getToday()) + ')';
+        saveSyncConfigState();
+
+        if (result.data) {
+            applyMergedCloudData(result.data);
+        }
+
+        updateSyncStatusUI('online', 'Synced at ' + syncConfig.lastSyncedAt);
+        if (!silent) {
+            showToast(mode === 'pull' ? 'Pulled latest records from Google Sheet!' : 'Two-way sync with Google Sheet complete!');
+        }
+    } catch (err) {
+        console.error('Google Sheet Sync Error:', err);
+        updateSyncStatusUI('error', 'Offline / Sync Error');
+        if (!silent) {
+            showToast('Sync failed: ' + err.message, 'error');
+        }
+    } finally {
+        isSyncingNow = false;
+    }
+}
+
+async function testSheetConnection() {
+    const url = (document.getElementById('set_sheet_web_app_url').value || '').trim();
+    if (!url) {
+        showToast('Enter the Web App URL first', 'error');
+        return;
+    }
+    syncConfig.webAppUrl = url;
+    saveSyncConfigState();
+    updateSyncStatusUI('syncing');
+
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'ping' })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+            updateSyncStatusUI('online', data.message || 'Connected');
+            showToast(data.message || 'Connected to Google Sheet!');
+        } else {
+            throw new Error(data.message || 'Invalid response');
+        }
+    } catch (err) {
+        updateSyncStatusUI('error', 'Connection Failed');
+        showToast('Connection failed: ' + err.message, 'error');
+    }
+}
+
+function manualSyncNow() {
+    syncWithGoogleSheet('sync', false);
+}
+
+function forcePullFromCloud() {
+    syncWithGoogleSheet('pull', false);
+}
+
+function forcePushToCloud() {
+    syncWithGoogleSheet('sync', false);
+}
+
+// =========================================================================
+// 2. UI HELPERS (Toasts, Confirm Modal, Date, Time & Bill Number Formatters)
+// =========================================================================
+function showToast(msg, type = 'success') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    const colors = {
+        success: 'bg-emerald-700 text-white',
+        error: 'bg-red-600 text-white',
+        info: 'bg-indigo-700 text-white',
+        warn: 'bg-amber-600 text-white'
+    };
+    toast.className = `${colors[type] || colors.success} px-4 py-3 rounded-lg shadow-xl text-xs font-bold flex items-center gap-2 transition-all duration-300`;
+    toast.innerHTML = `<span>${type === 'error' ? '⚠️' : '✓'}</span> <span>${msg}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+    }, 3200);
+}
+
+function askConfirm(title, message, onConfirm) {
+    document.getElementById('confirm-title').innerText = title;
+    document.getElementById('confirm-message').innerText = message;
+    confirmCallback = onConfirm;
+    document.getElementById('confirm-modal').classList.remove('hidden');
+}
+
+function closeConfirmModal() {
+    document.getElementById('confirm-modal').classList.add('hidden');
+    confirmCallback = null;
+}
+
+document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+    if (confirmCallback) confirmCallback();
+    closeConfirmModal();
+});
+
+function getToday() {
+    return new Date().toISOString().split('T')[0];
+}
+
+function formatDateDisplay(dateStr) {
+    if (!dateStr) return '-';
+    const parts = dateStr.split('-');
+    if (parts.length !== 3) return dateStr;
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const mIdx = parseInt(parts[1], 10) - 1;
+    return `${parts[2]}-${months[mIdx] || parts[1]}-${parts[0]}`;
+}
+
+function formatTime12Hour(time24) {
+    if (!time24 || !time24.includes(':')) return '';
+    const [hStr, mStr] = time24.split(':');
+    let h = parseInt(hStr, 10);
+    if (isNaN(h)) return time24;
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12;
+    if (h === 0) h = 12;
+    return `${h.toString().padStart(2, '0')}:${mStr} ${ampm}`;
+}
+
+function formatTimeRangeSlot(slot) {
+    if (!slot) return '';
+    if (typeof slot === 'string') return slot;
+    const s = formatTime12Hour(slot.start);
+    const e = formatTime12Hour(slot.end);
+    if (s && e) return `${s} - ${e}`;
+    if (s) return `From ${s}`;
+    if (e) return `Until ${e}`;
+    return '';
+}
+
+function getNormalizedEventDates(record) {
+    if (Array.isArray(record.eventDates) && record.eventDates.length > 0) {
+        const clean = record.eventDates.filter(Boolean);
+        if (clean.length > 0) return clean;
+    }
+    return record.eventDate ? [record.eventDate] : [];
+}
+
+function getNormalizedEventTimes(record) {
+    if (Array.isArray(record.eventTimes) && record.eventTimes.length > 0) {
+        return record.eventTimes;
+    }
+    if (record.eventTime) {
+        return [{ start: '', end: '', legacyText: record.eventTime }];
+    }
+    return [];
+}
+
+function getFormattedEventTimesSummary(record) {
+    const slots = getNormalizedEventTimes(record);
+    const formatted = slots.map(sl => sl.legacyText ? sl.legacyText : formatTimeRangeSlot(sl)).filter(Boolean);
+    return formatted.length > 0 ? formatted.join(' | ') : (record.eventTime || '');
+}
+
+function formatBillNumber(num) {
+    const n = parseInt(num, 10) || 1001;
+    return n.toString().padStart(3, '0');
+}
+
+function getNextBillNumberString() {
+    let maxNum = parseInt(appData.settings.nextBillNo, 10) || 1001;
+    appData.invoices.forEach(inv => {
+        const numeric = parseInt(inv.billNo, 10);
+        if (!isNaN(numeric) && numeric >= maxNum) {
+            maxNum = numeric + 1;
+        }
+    });
+    return formatBillNumber(maxNum);
+}
+
+// =========================================================================
+// 3. INITIALIZATION & NAVIGATION
+// =========================================================================
+window.onload = function() {
+    applyStudioBranding();
+    initPrintPreferences();
+    initDates();
+    renderStaffDropdownsAndCheckboxes();
+    resetInvoiceForm();
+    refreshAll();
+    checkAndTriggerUpcomingNotifications(false);
+    updateNotificationPermissionLabel();
+    initCloudSyncUIAndPolling();
+
+    window.addEventListener('afterprint', () => {
+        if (pendingResetAfterPrint) {
+            pendingResetAfterPrint = false;
+            resetInvoiceForm();
+            showToast('Ready for New Bill', 'info');
+        }
+    });
+};
+
+function initDates() {
+    const today = getToday();
+    ['x_date', 's_date', 'sp_date', 'inv_print_date', 'inv_booking_date'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.value) el.value = today;
+    });
+
+    // Calendar Setup
+    const yrSelect = document.getElementById('cal_year');
+    yrSelect.innerHTML = '';
+    const currYear = new Date().getFullYear();
+    for (let i = currYear - 2; i <= currYear + 5; i++) {
+        let opt = document.createElement('option');
+        opt.value = i;
+        opt.text = i;
+        if (i === currYear) opt.selected = true;
+        yrSelect.add(opt);
+    }
+    const mSelect = document.getElementById('cal_month');
+    mSelect.innerHTML = '';
+    ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].forEach((m, i) => {
+        let opt = document.createElement('option');
+        opt.value = i;
+        opt.text = m;
+        if (i === new Date().getMonth()) opt.selected = true;
+        mSelect.add(opt);
+    });
+}
+
+function refreshAll() {
+    renderStaffDropdownsAndCheckboxes();
+    renderStaffDirectory();
+    renderStaffPaymentTable();
+    renderBillHistory();
+    renderXeroxTable();
+    renderStudioTable();
+    renderEventTable();
+    renderCalendar();
+    renderReportPreviews();
+    renderDeletedHistory();
+    renderUpcomingAlertsUI();
+}
+
+function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    document.querySelectorAll('.btn-nav').forEach(el => el.classList.remove('active'));
+    const navBtn = document.getElementById('nav-' + tabId);
+    if (navBtn) navBtn.classList.add('active');
+
+    if (tabId === 'calendar') renderCalendar();
+    if (tabId === 'staff') { renderStaffDirectory(); renderStaffPaymentTable(); }
+    if (tabId === 'report') renderReportPreviews();
+    if (tabId === 'deleted') renderDeletedHistory();
+    if (tabId === 'event') renderEventTable();
+    if (tabId === 'invoice') renderBillHistory();
+    if (tabId === 'core') {
+        if (isCoreUnlocked) {
+            renderCoreUnlockedState();
+        } else {
+            lockCoreTab(true);
+            setTimeout(() => {
+                const pwdInput = document.getElementById('core_password_input');
+                if (pwdInput) pwdInput.focus();
+            }, 60);
+        }
+    }
+}
+
+// =========================================================================
+// CORE TAB PASSWORD GATE & CORE SETTINGS HANDLERS
+// =========================================================================
+const CORE_ACCESS_KEY = '7092113603@hariSH';
+let isCoreUnlocked = false;
+
+function unlockCoreTab(e) {
+    if (e) e.preventDefault();
+    const input = document.getElementById('core_password_input');
+    const entered = input ? input.value : '';
+    if (entered === CORE_ACCESS_KEY) {
+        isCoreUnlocked = true;
+        if (input) input.value = '';
+        renderCoreUnlockedState();
+        showToast('Core tab unlocked');
+    } else {
+        showToast('Incorrect Core password', 'error');
+        if (input) {
+            input.value = '';
+            input.focus();
+        }
+    }
+}
+
+function renderCoreUnlockedState() {
+    const lockScreen = document.getElementById('core-lock-screen');
+    const unlockedArea = document.getElementById('core-unlocked-content');
+    if (lockScreen) lockScreen.classList.add('hidden');
+    if (unlockedArea) unlockedArea.classList.remove('hidden');
+
+    const urlInput = document.getElementById('set_sheet_web_app_url');
+    const secSel = document.getElementById('set_auto_sync_sec');
+    if (urlInput) urlInput.value = syncConfig.webAppUrl || '';
+    if (secSel) secSel.value = String(syncConfig.autoSyncSec ?? 25);
+    applyStudioBranding();
+    updateSyncStatusUI(syncConfig.webAppUrl ? 'online' : 'local');
+}
+
+function lockCoreTab(silent = false) {
+    isCoreUnlocked = false;
+    const lockScreen = document.getElementById('core-lock-screen');
+    const unlockedArea = document.getElementById('core-unlocked-content');
+    const pwdInput = document.getElementById('core_password_input');
+    if (lockScreen) lockScreen.classList.remove('hidden');
+    if (unlockedArea) unlockedArea.classList.add('hidden');
+    if (pwdInput) {
+        pwdInput.value = '';
+        pwdInput.type = 'password';
+    }
+    const toggleBtn = document.getElementById('btn-toggle-core-pwd');
+    if (toggleBtn) toggleBtn.innerText = 'Show';
+    if (!silent) showToast('Core tab locked', 'info');
+}
+
+function toggleCorePasswordVisibility() {
+    const pwdInput = document.getElementById('core_password_input');
+    const btn = document.getElementById('btn-toggle-core-pwd');
+    if (!pwdInput || !btn) return;
+    if (pwdInput.type === 'password') {
+        pwdInput.type = 'text';
+        btn.innerText = 'Hide';
+    } else {
+        pwdInput.type = 'password';
+        btn.innerText = 'Show';
+    }
+}
+
+// =========================================================================
+// 4. BRANDING, LOGO, SIGNATURE, PRINT PAGE SIZE & FONT SIZE
+// =========================================================================
+function initPrintPreferences() {
+    const savedPageSize = appData.settings.billPageSize || 'A4';
+    const savedFontSize = Math.min(16, Math.max(11, parseInt(appData.settings.billFontSize, 10) || 13));
+
+    const pageSel = document.getElementById('inv_page_size');
+    const fontSlider = document.getElementById('inv_font_size');
+
+    if (pageSel) pageSel.value = savedPageSize;
+    if (fontSlider) fontSlider.value = savedFontSize;
+
+    updateBillPrintLayout(false);
+    updateBillFontSize(savedFontSize, false);
+}
+
+function updateBillPrintLayout(persist = true) {
+    const pageSel = document.getElementById('inv_page_size');
+    const size = pageSel ? pageSel.value : 'A4';
+    const container = document.getElementById('printable-bill');
+    const printBtn = document.getElementById('btn-save-print-bill');
+    const styleEl = document.getElementById('dynamic-print-page-style');
+
+    container.classList.remove('page-A4', 'page-A5', 'page-Letter');
+    container.classList.add('page-' + size);
+
+    let widthValue = '210mm';
+    let pageMargin = '10mm';
+    if (size === 'A5') {
+        widthValue = '148mm';
+        pageMargin = '7mm';
+    } else if (size === 'Letter') {
+        widthValue = '215.9mm';
+        pageMargin = '10mm';
+    }
+
+    container.style.width = widthValue;
+
+    if (styleEl) {
+        styleEl.textContent = `@page { size: ${size}; margin: ${pageMargin}; }`;
+    }
+
+    if (printBtn) {
+        printBtn.innerText = `🖨️ Save & Print ${size} Bill`;
+    }
+
+    if (persist) {
+        appData.settings.billPageSize = size;
+        saveData();
+    }
+}
+
+function updateBillFontSize(val, persist = true) {
+    const clamped = Math.min(16, Math.max(11, parseInt(val, 10) || 13));
+    document.documentElement.style.setProperty('--bill-font-size', clamped + 'px');
+
+    const badge = document.getElementById('inv_font_size_val');
+    if (badge) badge.innerText = clamped + 'px';
+
+    const partyArea = document.getElementById('inv_party_name');
+    if (partyArea) autoResize(partyArea);
+
+    if (persist) {
+        appData.settings.billFontSize = clamped;
+        saveData();
+    }
+}
+
+function applyStudioBranding() {
+    const s = appData.settings;
+    document.getElementById('nav-brand-title').innerText = s.studioName || 'Tom and Jerry Studio';
+    document.getElementById('bill-studio-name').innerText = (s.studioName || 'TOM AND JERRY STUDIO').toUpperCase();
+    document.getElementById('bill-studio-address').innerText = s.studioAddress || '';
+    document.getElementById('bill-for-studio-text').innerText = `For ${s.studioName || 'Tom and Jerry Studio'}`;
+
+    syncBillBookedByDisplay();
+
+    document.getElementById('set_studio_name').value = s.studioName || 'Tom and Jerry Studio';
+    document.getElementById('set_studio_address').value = s.studioAddress || '';
+    document.getElementById('set_studio_mobile').value = s.studioMobile || '';
+    document.getElementById('set_next_bill_no').value = s.nextBillNo || 1001;
+    document.getElementById('set_xerox_cost').value = s.xeroxCost || 1;
+
+    const billLogo = document.getElementById('bill-logo-img');
+    const setLogo = document.getElementById('set_logo_preview');
+    const setLogoPh = document.getElementById('set_logo_placeholder');
+    if (s.logo) {
+        billLogo.src = s.logo;
+        billLogo.classList.remove('hidden');
+        setLogo.src = s.logo;
+        setLogo.classList.remove('hidden');
+        setLogoPh.classList.add('hidden');
+    } else {
+        billLogo.src = '';
+        billLogo.classList.add('hidden');
+        setLogo.src = '';
+        setLogo.classList.add('hidden');
+        setLogoPh.classList.remove('hidden');
+    }
+
+    const billSig = document.getElementById('signature-preview-img');
+    const setSig = document.getElementById('set_sig_preview');
+    const setSigPh = document.getElementById('set_sig_placeholder');
+    if (s.signature) {
+        billSig.src = s.signature;
+        billSig.classList.remove('hidden');
+        setSig.src = s.signature;
+        setSig.classList.remove('hidden');
+        setSigPh.classList.add('hidden');
+    } else {
+        billSig.src = '';
+        billSig.classList.add('hidden');
+        setSig.src = '';
+        setSig.classList.add('hidden');
+        setSigPh.classList.remove('hidden');
+    }
+}
+
+function updateSettings() {
+    appData.settings.nextBillNo = parseInt(document.getElementById('set_next_bill_no').value, 10) || 1001;
+    appData.settings.xeroxCost = parseFloat(document.getElementById('set_xerox_cost').value) || 1;
+    appData.settings.updatedAt = Date.now();
+    saveData();
+    applyStudioBranding();
+    if (!editingInvoiceId) {
+        document.getElementById('inv_bill_no').value = getNextBillNumberString();
+    }
+    showToast('Settings saved');
+}
+
+function updateCoreStudioSettings() {
+    if (!isCoreUnlocked) {
+        showToast('Unlock Core tab first', 'error');
+        return;
+    }
+    appData.settings.studioName = document.getElementById('set_studio_name').value.trim() || 'Tom and Jerry Studio';
+    appData.settings.studioAddress = document.getElementById('set_studio_address').value.trim();
+    appData.settings.studioMobile = document.getElementById('set_studio_mobile').value.trim();
+    appData.settings.updatedAt = Date.now();
+    saveData();
+    applyStudioBranding();
+    showToast('Core Studio settings updated & synced');
+}
+
+function uploadBrandingImage(event, type) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        if (type === 'logo') {
+            appData.settings.logo = e.target.result;
+        } else {
+            appData.settings.signature = e.target.result;
+        }
+        saveData();
+        applyStudioBranding();
+        showToast(`${type === 'logo' ? 'Studio Logo' : 'Authorized Signature'} saved!`);
+    };
+    reader.readAsDataURL(file);
+}
+
+function removeBrandingImage(type) {
+    if (type === 'logo') {
+        appData.settings.logo = '';
+    } else {
+        appData.settings.signature = '';
+    }
+    saveData();
+    applyStudioBranding();
+    showToast(`${type === 'logo' ? 'Logo' : 'Signature'} removed`, 'info');
+}
+
+// =========================================================================
+// 5. MULTI-DAY EVENT DATES & START/END EVENT TIMES PICKERS
+// =========================================================================
+function renderEventDateRows() {
+    const container = document.getElementById('inv_event_dates_container');
+    if (!container) return;
+    container.innerHTML = '';
+
+    if (invEventDates.length === 0) {
+        invEventDates = [getToday()];
+    }
+
+    invEventDates.forEach((dVal, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-1.5';
+        const btnHtml = idx === 0
+            ? `<button type="button" onclick="addEventDateRow()" class="no-print bg-emerald-600 hover:bg-emerald-700 text-white rounded-full w-5 h-5 text-xs font-extrabold flex items-center justify-center flex-shrink-0 shadow-xs" title="Add Another Event Day">+</button>`
+            : `<button type="button" onclick="removeEventDateRow(${idx})" class="no-print bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 text-xs font-extrabold flex items-center justify-center flex-shrink-0 shadow-xs" title="Remove Date">-</button>`;
+
+        row.innerHTML = `
+            <input type="date" value="${dVal || ''}" onchange="onEventDateChange(${idx}, this.value)" class="bill-input event-date-item" ${idx === 0 ? 'required' : ''}>
+            ${btnHtml}
+        `;
+        container.appendChild(row);
+    });
+}
+
+function addEventDateRow() {
+    const lastDate = invEventDates[invEventDates.length - 1] || getToday();
+    let nextDay = lastDate;
+    if (lastDate) {
+        const dt = new Date(lastDate + 'T00:00:00');
+        if (!isNaN(dt.getTime())) {
+            dt.setDate(dt.getDate() + 1);
+            nextDay = dt.toISOString().split('T')[0];
+        }
+    }
+    invEventDates.push(nextDay);
+    renderEventDateRows();
+}
+
+function removeEventDateRow(idx) {
+    if (idx > 0 && idx < invEventDates.length) {
+        invEventDates.splice(idx, 1);
+        renderEventDateRows();
+    }
+}
+
+function onEventDateChange(idx, val) {
+    invEventDates[idx] = val;
+}
+
+function renderEventTimeRows() {
+    const container = document.getElementById('inv_event_times_container');
+    if (!container) return;
+    container.innerHTML = '';
+
+    if (invEventTimes.length === 0) {
+        invEventTimes = [{ start: '', end: '' }];
+    }
+
+    invEventTimes.forEach((slot, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-1.5';
+        const formattedText = formatTimeRangeSlot(slot) || (slot.legacyText || '');
+        const btnHtml = idx === 0
+            ? `<button type="button" onclick="addEventTimeRow()" class="no-print bg-emerald-600 hover:bg-emerald-700 text-white rounded-full w-5 h-5 text-xs font-extrabold flex items-center justify-center flex-shrink-0 shadow-xs" title="Add Another Event Time Slot">+</button>`
+            : `<button type="button" onclick="removeEventTimeRow(${idx})" class="no-print bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 text-xs font-extrabold flex items-center justify-center flex-shrink-0 shadow-xs" title="Remove Time Slot">-</button>`;
+
+        row.innerHTML = `
+            <div class="no-print flex items-center gap-1 flex-grow min-w-0">
+                <input type="time" value="${slot.start || ''}" onchange="onEventTimeChange(${idx}, 'start', this.value)" class="bill-input text-xs px-1 border border-slate-200 rounded bg-slate-50/70" title="Start Time">
+                <span class="text-slate-400 text-[11px] font-bold">to</span>
+                <input type="time" value="${slot.end || ''}" onchange="onEventTimeChange(${idx}, 'end', this.value)" class="bill-input text-xs px-1 border border-slate-200 rounded bg-slate-50/70" title="End Time">
+            </div>
+            <span class="hidden print-only-inline text-slate-800 font-semibold">${formattedText || '-'}</span>
+            ${btnHtml}
+        `;
+        container.appendChild(row);
+    });
+}
+
+function addEventTimeRow() {
+    invEventTimes.push({ start: '', end: '' });
+    renderEventTimeRows();
+}
+
+function removeEventTimeRow(idx) {
+    if (idx > 0 && idx < invEventTimes.length) {
+        invEventTimes.splice(idx, 1);
+        renderEventTimeRows();
+    }
+}
+
+function onEventTimeChange(idx, field, val) {
+    if (!invEventTimes[idx]) invEventTimes[idx] = { start: '', end: '' };
+    invEventTimes[idx][field] = val;
+    if (invEventTimes[idx].legacyText) {
+        delete invEventTimes[idx].legacyText;
+    }
+    const row = document.getElementById('inv_event_times_container').children[idx];
+    if (row) {
+        const printSpan = row.querySelector('.print-only-inline');
+        if (printSpan) {
+            printSpan.innerText = formatTimeRangeSlot(invEventTimes[idx]) || '-';
+        }
+    }
+}
+
+// =========================================================================
+// 6. DYNAMIC INSTALLMENTS & CASH/UPI AUTO-SPLIT ENGINE (INVOICE)
+// =========================================================================
+function createDefaultInstallmentList(defaultDate) {
+    return [{
+        label: 'Advance',
+        total: 0,
+        cash: 0,
+        upi: 0,
+        date: defaultDate || getToday()
+    }];
+}
+
+function getInstallmentsTotals(list) {
+    let totalPaid = 0, totalCash = 0, totalUpi = 0;
+    list.forEach(item => {
+        const t = parseFloat(item.total) || 0;
+        const u = parseFloat(item.upi) || 0;
+        const c = parseFloat(item.cash) || 0;
+        totalPaid += t;
+        totalCash += c;
+        totalUpi += u;
+    });
+    return { totalPaid, totalCash, totalUpi };
+}
+
+function renderInstallmentRows() {
+    const container = document.getElementById('inv_installments_container');
+    container.innerHTML = '';
+
+    invInstallments.forEach((inst, idx) => {
+        const label = idx === 0 ? 'Advance' : `Installment ${idx}`;
+        inst.label = label;
+        const row = document.createElement('div');
+        row.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center bg-slate-50 p-2.5 rounded-lg border border-slate-200';
+        row.innerHTML = `
+            <div class="sm:col-span-2 flex items-center justify-between">
+                <span class="text-xs font-extrabold uppercase ${idx === 0 ? 'text-emerald-700' : 'text-indigo-700'}">${label}</span>
+                ${idx > 0 ? `<button type="button" onclick="removeInstallmentRow(${idx})" class="sm:hidden bg-red-100 text-red-600 rounded px-2 py-0.5 text-xs font-bold">Remove</button>` : ''}
+            </div>
+            <div class="sm:col-span-3">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase">Installment Total (₹)</label>
+                <input type="number" step="0.01" id="inst-total-input-${idx}" value="${inst.total || ''}" placeholder="0.00"
+                    oninput="onInstallmentTotalChange(${idx}, this.value)"
+                    class="w-full p-1.5 border border-slate-300 rounded bg-white text-sm font-bold text-slate-800">
+            </div>
+            <div class="sm:col-span-2">
+                <label class="block text-[10px] font-bold text-emerald-700 uppercase">Cash (Auto)</label>
+                <input type="number" step="0.01" id="inst-cash-input-${idx}" value="${inst.cash || 0}" readonly
+                    class="w-full p-1.5 border border-emerald-200 rounded bg-emerald-50 text-sm font-bold text-emerald-800">
+            </div>
+            <div class="sm:col-span-2">
+                <label class="block text-[10px] font-bold text-indigo-700 uppercase">UPI (₹)</label>
+                <input type="number" step="0.01" id="inst-upi-input-${idx}" value="${inst.upi || ''}" placeholder="0"
+                    oninput="onInstallmentUpiChange(${idx}, this.value)"
+                    class="w-full p-1.5 border border-indigo-200 rounded bg-white text-sm font-bold text-indigo-700">
+            </div>
+            <div class="sm:col-span-2">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase">Payment Date</label>
+                <input type="date" id="inst-date-input-${idx}" value="${inst.date || getToday()}"
+                    onchange="onInstallmentDateChange(${idx}, this.value)"
+                    class="w-full p-1.5 border border-slate-300 rounded bg-white text-xs">
+            </div>
+            <div class="sm:col-span-1 flex justify-end">
+                ${idx > 0
+                    ? `<button type="button" onclick="removeInstallmentRow(${idx})" class="hidden sm:flex bg-red-500 hover:bg-red-600 text-white rounded-full w-6 h-6 items-center justify-center text-xs font-bold" title="Remove Installment">-</button>`
+                    : `<span class="text-[10px] text-slate-400 font-semibold">Default</span>`
+                }
+            </div>
+        `;
+        container.appendChild(row);
+    });
+}
+
+function addInstallmentRow() {
+    const grandTotal = parseFloat(document.getElementById('inv-grand-total').value) || 0;
+    const { totalPaid } = getInstallmentsTotals(invInstallments);
+    const remaining = Math.max(0, grandTotal - totalPaid);
+
+    invInstallments.push({
+        label: `Installment ${invInstallments.length}`,
+        total: parseFloat(remaining.toFixed(2)),
+        cash: parseFloat(remaining.toFixed(2)),
+        upi: 0,
+        date: getToday()
+    });
+
+    renderInstallmentRows();
+    calculateInvoice();
+}
+
+function removeInstallmentRow(idx) {
+    if (idx > 0 && idx < invInstallments.length) {
+        invInstallments.splice(idx, 1);
+        renderInstallmentRows();
+        calculateInvoice();
+    }
+}
+
+function onInstallmentTotalChange(idx, val) {
+    const total = parseFloat(val) || 0;
+    let upi = parseFloat(invInstallments[idx].upi) || 0;
+    if (upi > total) {
+        upi = total;
+        invInstallments[idx].upi = upi;
+        const upiEl = document.getElementById(`inst-upi-input-${idx}`);
+        if (upiEl) upiEl.value = upi;
+    }
+    invInstallments[idx].total = total;
+    invInstallments[idx].cash = parseFloat((total - upi).toFixed(2));
+
+    // Update Cash in-place without re-rendering container so focus remains uninterrupted in Advance/Installment
+    const cashEl = document.getElementById(`inst-cash-input-${idx}`);
+    if (cashEl) cashEl.value = invInstallments[idx].cash;
+
+    calculateInvoice();
+
+    const totalEl = document.getElementById(`inst-total-input-${idx}`);
+    if (totalEl && document.activeElement !== totalEl) {
+        totalEl.focus();
+    }
+}
+
+function onInstallmentUpiChange(idx, val) {
+    const total = parseFloat(invInstallments[idx].total) || 0;
+    let upi = parseFloat(val) || 0;
+    if (upi < 0) upi = 0;
+    invInstallments[idx].upi = upi;
+    invInstallments[idx].cash = parseFloat((total - upi).toFixed(2));
+
+    // Update Cash in-place without destroying focus on UPI input
+    const cashEl = document.getElementById(`inst-cash-input-${idx}`);
+    if (cashEl) cashEl.value = invInstallments[idx].cash;
+
+    calculateInvoice();
+}
+
+function onInstallmentDateChange(idx, val) {
+    invInstallments[idx].date = val;
+    calculateInvoice();
+}
+
+// =========================================================================
+// 7. INVOICE TAB LOGIC (PRINTABLE BILL + SYNC WITH EVENTS + BILL HISTORY + WHATSAPP)
+// =========================================================================
+function autoResize(textarea) {
+    textarea.style.height = 'auto';
+    textarea.style.height = textarea.scrollHeight + 'px';
+}
+
+function formatValue(input) {
+    if (input.value !== '') {
+        input.value = parseFloat(input.value).toFixed(2);
+    }
+}
+
+function addInvoiceRow(desc = '', amt = '') {
+    const tbody = document.getElementById('bill-body');
+    const row = document.createElement('tr');
+    row.innerHTML = `
+        <td class="col-sn"></td>
+        <td>
+            <div class="flex items-center justify-between gap-2">
+                <input type="text" class="bill-input item-desc" value="${desc.replace(/"/g, '&quot;')}" placeholder="Service description...">
+                <button type="button" class="no-print bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center flex-shrink-0" onclick="removeInvoiceRow(this)" title="Remove Row">-</button>
+            </div>
+        </td>
+        <td class="col-amt">
+            <input type="number" step="0.01" class="bill-input line-total amt-input" value="${amt}" oninput="calculateInvoice()" onblur="formatValue(this)" placeholder="0.00">
+        </td>
+    `;
+    tbody.appendChild(row);
+    updateInvoiceSerialNumbers();
+}
+
+function removeInvoiceRow(btn) {
+    const row = btn.closest('tr');
+    const tbody = document.getElementById('bill-body');
+    if (tbody.rows.length > 1) {
+        row.remove();
+        updateInvoiceSerialNumbers();
+        calculateInvoice();
+    }
+}
+
+function updateInvoiceSerialNumbers() {
+    const rows = document.getElementById('bill-body').rows;
+    for (let i = 0; i < rows.length; i++) {
+        rows[i].cells[0].innerText = i + 1;
+    }
+}
+
+function syncBillBookedByDisplay() {
+    const sel = document.getElementById('inv_booked_by');
+    const val = sel ? sel.value : '';
+    const bookedByEl = document.getElementById('bill-booked-by-text');
+    const mobileHeaderEl = document.getElementById('bill-studio-mobile');
+
+    if (bookedByEl) {
+        bookedByEl.innerText = val || '-- Select Staff --';
+    }
+
+    const staffObj = (appData.settings.staff || []).find(s => s.name === val);
+    const staffMobile = staffObj && staffObj.mobile ? staffObj.mobile.trim() : '';
+    const displayMobile = staffMobile || (appData.settings.studioMobile || '').trim();
+
+    if (mobileHeaderEl) {
+        mobileHeaderEl.innerText = displayMobile ? `Mobile: ${displayMobile}` : '';
+    }
+}
+
+function calculateInvoice() {
+    const lineItems = document.getElementsByClassName('line-total');
+    let grandTotal = 0;
+    for (let item of lineItems) {
+        grandTotal += parseFloat(item.value) || 0;
+    }
+
+    document.getElementById('inv-grand-total').value = grandTotal.toFixed(2);
+
+    const payTbody = document.getElementById('bill-payment-summary-rows');
+    payTbody.innerHTML = '';
+
+    const { totalPaid } = getInstallmentsTotals(invInstallments);
+
+    invInstallments.forEach((inst, idx) => {
+        const amt = parseFloat(inst.total) || 0;
+        const c = parseFloat(inst.cash) || 0;
+        const u = parseFloat(inst.upi) || 0;
+        const lbl = idx === 0 ? 'ADVANCE PAID' : `INSTALLMENT ${idx} PAID`;
+        const modeDetail = `(Cash: ₹${c.toFixed(0)} | UPI: ₹${u.toFixed(0)} | Date: ${formatDateDisplay(inst.date)})`;
+
+        payTbody.innerHTML += `
+            <tr class="footer-row">
+                <td colspan="2">${lbl} <span style="font-size: 0.85em;" class="font-normal text-slate-600">${modeDetail}</span></td>
+                <td class="col-amt"><input type="text" readonly class="bill-input amt-input" value="${amt.toFixed(2)}"></td>
+            </tr>
+        `;
+    });
+
+    const balance = grandTotal - totalPaid;
+    document.getElementById('inv-balance').value = balance.toFixed(2);
+}
+
+function resetInvoiceForm() {
+    editingInvoiceId = null;
+    document.getElementById('inv-edit-badge').classList.add('hidden');
+    const today = getToday();
+    document.getElementById('inv_bill_no').value = getNextBillNumberString();
+
+    const printDateInput = document.getElementById('inv_print_date');
+    printDateInput.value = today;
+    printDateInput.readOnly = true;
+
+    const bookDateInput = document.getElementById('inv_booking_date');
+    bookDateInput.value = today;
+    bookDateInput.readOnly = true;
+
+    document.getElementById('inv_reference').value = '';
+    const partyArea = document.getElementById('inv_party_name');
+    partyArea.value = '';
+    partyArea.style.height = 'auto';
+    document.getElementById('inv_mobile').value = '';
+    document.getElementById('inv_event_type').value = '';
+
+    invEventDates = [today];
+    renderEventDateRows();
+
+    invEventTimes = [{ start: '', end: '' }];
+    renderEventTimeRows();
+
+    const bookedSel = document.getElementById('inv_booked_by');
+    if (bookedSel) bookedSel.value = '';
+
+    const tbody = document.getElementById('bill-body');
+    tbody.innerHTML = '';
+    addInvoiceRow('', '');
+
+    invInstallments = createDefaultInstallmentList(today);
+    renderInstallmentRows();
+
+    document.querySelectorAll('.inv-staff-cb').forEach(cb => cb.checked = false);
+    syncBillBookedByDisplay();
+    calculateInvoice();
+}
+
+function getSelectedStaffFromCheckboxes(className) {
+    const selected = [];
+    document.querySelectorAll('.' + className + ':checked').forEach(cb => {
+        selected.push(cb.value);
+    });
+    return selected;
+}
+
+function saveInvoice(shouldPrint = false) {
+    const partyName = document.getElementById('inv_party_name').value.trim();
+    const mobile = document.getElementById('inv_mobile').value.trim();
+    const eventType = document.getElementById('inv_event_type').value.trim();
+    const cleanDates = invEventDates.map(d => (d || '').trim()).filter(Boolean);
+    const primaryEventDate = cleanDates[0] || '';
+    const bookedBy = document.getElementById('inv_booked_by').value;
+
+    // Mandatory Validation: Party Name *, Party Mobile *, Event Type *, Event Date *, Booked By *
+    if (!partyName) {
+        showToast('Party Name * is required', 'error');
+        document.getElementById('inv_party_name').focus();
+        return;
+    }
+    if (!mobile) {
+        showToast('Party Mobile * is required', 'error');
+        document.getElementById('inv_mobile').focus();
+        return;
+    }
+    if (!eventType) {
+        showToast('Event Type * is required', 'error');
+        document.getElementById('inv_event_type').focus();
+        return;
+    }
+    if (!primaryEventDate) {
+        showToast('Event Date * is required', 'error');
+        const firstDateInput = document.querySelector('#inv_event_dates_container input[type="date"]');
+        if (firstDateInput) firstDateInput.focus();
+        return;
+    }
+    if (!bookedBy) {
+        showToast('Booked By (Staff) * is required', 'error');
+        document.getElementById('inv_booked_by').focus();
+        return;
+    }
+
+    const items = [];
+    const rows = document.getElementById('bill-body').rows;
+    for (let r of rows) {
+        const desc = r.querySelector('.item-desc').value.trim();
+        const amt = parseFloat(r.querySelector('.line-total').value) || 0;
+        if (desc || amt > 0) {
+            items.push({ desc, amt });
+        }
+    }
+
+    const existingInv = editingInvoiceId ? appData.invoices.find(i => i.id === editingInvoiceId) : null;
+    const lockedBookingDate = existingInv && existingInv.bookingDate
+        ? existingInv.bookingDate
+        : (document.getElementById('inv_booking_date').value || getToday());
+    const fixedPrintDate = getToday();
+    document.getElementById('inv_print_date').value = fixedPrintDate;
+
+    const cleanTimes = invEventTimes
+        .map(t => ({
+            start: (t.start || '').trim(),
+            end: (t.end || '').trim(),
+            ...(t.legacyText && !t.start && !t.end ? { legacyText: t.legacyText } : {})
+        }))
+        .filter(t => t.start || t.end || t.legacyText);
+
+    const formattedEventTimeStr = cleanTimes
+        .map(t => t.legacyText ? t.legacyText : formatTimeRangeSlot(t))
+        .filter(Boolean)
+        .join(' | ');
+
+    const billNo = document.getElementById('inv_bill_no').value.trim() || getNextBillNumberString();
+    const grandTotal = parseFloat(document.getElementById('inv-grand-total').value) || 0;
+    const balance = parseFloat(document.getElementById('inv-balance').value) || 0;
+    const { totalPaid, totalCash, totalUpi } = getInstallmentsTotals(invInstallments);
+    const assignedStaff = getSelectedStaffFromCheckboxes('inv-staff-cb');
+
+    const invoiceObj = {
+        id: editingInvoiceId || Date.now(),
+        updatedAt: Date.now(),
+        billNo: formatBillNumber(billNo),
+        printDate: fixedPrintDate,
+        bookingDate: lockedBookingDate,
+        reference: document.getElementById('inv_reference').value.trim(),
+        partyName,
+        mobile,
+        eventType,
+        eventDate: primaryEventDate,
+        eventDates: cleanDates,
+        eventTime: formattedEventTimeStr,
+        eventTimes: cleanTimes,
+        bookedBy,
+        assignedStaff,
+        items,
+        installments: JSON.parse(JSON.stringify(invInstallments)),
+        grandTotal,
+        totalPaid,
+        totalCash,
+        totalUpi,
+        balance
+    };
+
+    if (editingInvoiceId) {
+        const idx = appData.invoices.findIndex(i => i.id === editingInvoiceId);
+        if (idx !== -1) appData.invoices[idx] = invoiceObj;
+    } else {
+        appData.invoices.push(invoiceObj);
+        const numericBill = parseInt(invoiceObj.billNo, 10);
+        if (!isNaN(numericBill) && numericBill >= appData.settings.nextBillNo) {
+            appData.settings.nextBillNo = numericBill + 1;
+            document.getElementById('set_next_bill_no').value = appData.settings.nextBillNo;
+        }
+    }
+
+    syncInvoiceToEvent(invoiceObj);
+
+    saveData();
+    refreshAll();
+    showToast(`Bill #${invoiceObj.billNo} saved & synced with Events!`);
+
+    if (shouldPrint) {
+        pendingResetAfterPrint = true;
+        setTimeout(() => {
+            window.print();
+            // Fallback in case onafterprint does not fire in embedded preview
+            setTimeout(() => {
+                if (pendingResetAfterPrint) {
+                    pendingResetAfterPrint = false;
+                    resetInvoiceForm();
+                }
+            }, 800);
+        }, 150);
+    } else {
+        resetInvoiceForm();
+    }
+}
+
+function buildWhatsAppBillMessage(billObj) {
+    const studioName = (appData.settings.studioName || 'TOM AND JERRY STUDIO').toUpperCase();
+    const datesList = getNormalizedEventDates(billObj).map(d => formatDateDisplay(d)).join(', ') || '-';
+    const timesSummary = getFormattedEventTimesSummary(billObj);
+
+    const itemLines = (billObj.items && billObj.items.length > 0)
+        ? billObj.items.map((it, idx) => `${idx + 1}. ${it.desc || 'Studio Service'} — ₹${parseFloat(it.amt || 0).toFixed(2)}`)
+        : ['1. Studio / Event Package'];
+
+    const payLines = (billObj.installments && billObj.installments.length > 0)
+        ? billObj.installments.map((inst, idx) => {
+            const lbl = idx === 0 ? 'Advance' : `Installment ${idx}`;
+            return `• ${lbl}: ₹${parseFloat(inst.total || 0).toFixed(2)} (Cash: ₹${parseFloat(inst.cash || 0).toFixed(0)}, UPI: ₹${parseFloat(inst.upi || 0).toFixed(0)} | ${formatDateDisplay(inst.date)})`;
+        })
+        : [];
+
+    const lines = [
+        `*${studioName}*`,
+        `📄 *INVOICE / BILL RECEIPT*`,
+        `--------------------------------`,
+        `*Bill No:* #${billObj.billNo}`,
+        `*Print Date:* ${formatDateDisplay(billObj.printDate)}`,
+        `*Booking Date:* ${formatDateDisplay(billObj.bookingDate)}`,
+        `*Party Name:* ${billObj.partyName}`,
+        `*Mobile:* ${billObj.mobile}`,
+        `*Event Type:* ${billObj.eventType || '-'}`,
+        `*Event Date(s):* ${datesList}`,
+        ...(timesSummary ? [`*Event Time:* ${timesSummary}`] : []),
+        `--------------------------------`,
+        `*PARTICULARS:*`,
+        ...itemLines,
+        `--------------------------------`,
+        `*Total Contract:* ₹${parseFloat(billObj.grandTotal || 0).toFixed(2)}`,
+        ...payLines,
+        `*Total Paid:* ₹${parseFloat(billObj.totalPaid || 0).toFixed(2)}`,
+        `*Balance Due:* ₹${parseFloat(billObj.balance || 0).toFixed(2)}`,
+        `--------------------------------`,
+        `*Booked By:* ${billObj.bookedBy || '-'}`,
+        `Thank you for choosing *${appData.settings.studioName || 'Tom and Jerry Studio'}*! 📸`
+    ];
+
+    return lines.join('\n');
+}
+
+function openWhatsAppWithBill(billObj) {
+    const encoded = encodeURIComponent(buildWhatsAppBillMessage(billObj));
+    let phone = (billObj.mobile || '').replace(/\D/g, '');
+    if (phone.length === 10) phone = '91' + phone;
+    const url = phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+    window.open(url, '_blank');
+}
+
+function shareCurrentBillWhatsApp() {
+    const partyName = document.getElementById('inv_party_name').value.trim();
+    const mobile = document.getElementById('inv_mobile').value.trim();
+
+    if (!partyName) {
+        showToast('Enter Party Name before sharing bill on WhatsApp', 'error');
+        document.getElementById('inv_party_name').focus();
+        return;
+    }
+    if (!mobile) {
+        showToast('Enter Party Mobile before sharing bill on WhatsApp', 'error');
+        document.getElementById('inv_mobile').focus();
+        return;
+    }
+
+    const items = [];
+    const rows = document.getElementById('bill-body').rows;
+    for (let r of rows) {
+        const desc = r.querySelector('.item-desc').value.trim();
+        const amt = parseFloat(r.querySelector('.line-total').value) || 0;
+        if (desc || amt > 0) items.push({ desc, amt });
+    }
+
+    const { totalPaid, totalCash, totalUpi } = getInstallmentsTotals(invInstallments);
+    const currentBill = {
+        billNo: document.getElementById('inv_bill_no').value.trim() || getNextBillNumberString(),
+        printDate: document.getElementById('inv_print_date').value || getToday(),
+        bookingDate: document.getElementById('inv_booking_date').value || getToday(),
+        partyName,
+        mobile,
+        eventType: document.getElementById('inv_event_type').value.trim(),
+        eventDates: invEventDates.filter(Boolean),
+        eventTimes: invEventTimes,
+        items,
+        installments: invInstallments,
+        grandTotal: parseFloat(document.getElementById('inv-grand-total').value) || 0,
+        totalPaid,
+        totalCash,
+        totalUpi,
+        balance: parseFloat(document.getElementById('inv-balance').value) || 0,
+        bookedBy: document.getElementById('inv_booked_by').value
+    };
+
+    openWhatsAppWithBill(currentBill);
+}
+
+function shareHistoryBillWhatsApp(id) {
+    const inv = appData.invoices.find(i => i.id === id);
+    if (!inv) return;
+    openWhatsAppWithBill(inv);
+}
+
+function syncInvoiceToEvent(inv) {
+    let existingIdx = appData.events.findIndex(e => e.linkedInvoiceId === inv.id);
+    if (existingIdx === -1 && inv.mobile && inv.eventDate) {
+        existingIdx = appData.events.findIndex(e =>
+            (e.mobile || '').trim() === inv.mobile.trim() && e.eventDate === inv.eventDate
+        );
+    }
+
+    const existingEvent = existingIdx !== -1 ? appData.events[existingIdx] : null;
+    const preservedBookingDate = existingEvent && existingEvent.bookingDate
+        ? existingEvent.bookingDate
+        : inv.bookingDate;
+
+    const normalizedDates = getNormalizedEventDates(inv);
+    const normalizedTimes = getNormalizedEventTimes(inv);
+
+    const syncedEventData = {
+        id: existingEvent ? existingEvent.id : Date.now() + 1,
+        updatedAt: Date.now(),
+        linkedInvoiceId: inv.id,
+        billNo: inv.billNo,
+        name: inv.partyName,
+        mobile: inv.mobile,
+        bookingDate: preservedBookingDate,
+        reference: inv.reference,
+        eventType: inv.eventType,
+        eventDate: normalizedDates[0] || inv.eventDate,
+        eventDates: normalizedDates,
+        eventTime: inv.eventTime,
+        eventTimes: normalizedTimes,
+        bookedBy: inv.bookedBy,
+        assignedStaff: inv.assignedStaff,
+        items: JSON.parse(JSON.stringify(inv.items || [])),
+        total: inv.grandTotal,
+        installments: JSON.parse(JSON.stringify(inv.installments || [])),
+        totalPaid: inv.totalPaid,
+        totalCash: inv.totalCash,
+        totalUpi: inv.totalUpi,
+        pending: inv.balance
+    };
+
+    if (existingIdx !== -1) {
+        appData.events[existingIdx] = syncedEventData;
+    } else {
+        appData.events.push(syncedEventData);
+    }
+}
+
+function loadInvoiceForEditOrPrint(id, autoPrint = false) {
+    const inv = appData.invoices.find(i => i.id === id);
+    if (!inv) return;
+
+    editingInvoiceId = inv.id;
+    document.getElementById('inv-edit-badge').classList.remove('hidden');
+    document.getElementById('inv_bill_no').value = inv.billNo;
+
+    const printDateInput = document.getElementById('inv_print_date');
+    printDateInput.value = getToday();
+    printDateInput.readOnly = true;
+
+    const bookDateInput = document.getElementById('inv_booking_date');
+    bookDateInput.value = inv.bookingDate || getToday();
+    bookDateInput.readOnly = true;
+
+    document.getElementById('inv_reference').value = inv.reference || '';
+    document.getElementById('inv_party_name').value = inv.partyName;
+    autoResize(document.getElementById('inv_party_name'));
+    document.getElementById('inv_mobile').value = inv.mobile || '';
+    document.getElementById('inv_event_type').value = inv.eventType || '';
+
+    const loadedDates = getNormalizedEventDates(inv);
+    invEventDates = loadedDates.length > 0 ? [...loadedDates] : [getToday()];
+    renderEventDateRows();
+
+    const loadedTimes = getNormalizedEventTimes(inv);
+    invEventTimes = loadedTimes.length > 0 ? JSON.parse(JSON.stringify(loadedTimes)) : [{ start: '', end: '' }];
+    renderEventTimeRows();
+
+    const bookedSel = document.getElementById('inv_booked_by');
+    if (inv.bookedBy && !Array.from(bookedSel.options).some(o => o.value === inv.bookedBy)) {
+        const legacyOpt = document.createElement('option');
+        legacyOpt.value = inv.bookedBy;
+        legacyOpt.text = inv.bookedBy;
+        bookedSel.add(legacyOpt);
+    }
+    bookedSel.value = inv.bookedBy || '';
+    syncBillBookedByDisplay();
+
+    document.querySelectorAll('.inv-staff-cb').forEach(cb => {
+        cb.checked = (inv.assignedStaff || []).includes(cb.value);
+    });
+
+    const tbody = document.getElementById('bill-body');
+    tbody.innerHTML = '';
+    if (inv.items && inv.items.length > 0) {
+        inv.items.forEach(it => addInvoiceRow(it.desc, it.amt ? parseFloat(it.amt).toFixed(2) : ''));
+    } else {
+        addInvoiceRow('', '');
+    }
+
+    invInstallments = inv.installments && inv.installments.length > 0
+        ? JSON.parse(JSON.stringify(inv.installments))
+        : createDefaultInstallmentList(inv.bookingDate);
+    renderInstallmentRows();
+    calculateInvoice();
+
+    switchTab('invoice');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (autoPrint) {
+        setTimeout(() => window.print(), 200);
+    }
+}
+
+function renderBillHistory() {
+    const tbody = document.getElementById('bill_history_body');
+    tbody.innerHTML = '';
+    const query = (document.getElementById('bill_search').value || '').toLowerCase();
+
+    const list = [...appData.invoices]
+        .filter(inv =>
+            !query ||
+            (inv.billNo || '').toLowerCase().includes(query) ||
+            (inv.partyName || '').toLowerCase().includes(query) ||
+            (inv.mobile || '').toLowerCase().includes(query)
+        )
+        .sort((a, b) => parseInt(b.billNo, 10) - parseInt(a.billNo, 10));
+
+    if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-6 text-slate-400">No invoices found.</td></tr>`;
+        return;
+    }
+
+    list.forEach(inv => {
+        const datesArr = getNormalizedEventDates(inv);
+        const datesFormatted = datesArr.map(d => formatDateDisplay(d)).join(', ');
+        const timeSummary = getFormattedEventTimesSummary(inv);
+
+        tbody.innerHTML += `
+            <tr>
+                <td class="font-extrabold text-emerald-700">#${inv.billNo}</td>
+                <td class="text-xs">
+                    <div>Print: ${formatDateDisplay(inv.printDate)}</div>
+                    <div class="text-slate-400">Book: ${formatDateDisplay(inv.bookingDate)}</div>
+                </td>
+                <td>
+                    <div class="font-bold text-slate-800">${inv.partyName}</div>
+                    <div class="text-xs text-slate-500">${inv.mobile || '-'}</div>
+                </td>
+                <td>
+                    <span class="px-2 py-0.5 rounded bg-pink-50 text-pink-700 text-xs font-bold">${inv.eventType || 'Event'}</span>
+                    <div class="text-xs text-slate-600 mt-0.5">${datesFormatted} ${timeSummary ? `(${timeSummary})` : ''}</div>
+                </td>
+                <td class="font-bold">₹${parseFloat(inv.grandTotal || 0).toFixed(0)}</td>
+                <td class="text-xs">
+                    <div class="font-bold text-emerald-700">₹${parseFloat(inv.totalPaid || 0).toFixed(0)}</div>
+                    <div class="text-[10px] text-slate-500">C:₹${parseFloat(inv.totalCash || 0).toFixed(0)} | U:₹${parseFloat(inv.totalUpi || 0).toFixed(0)}</div>
+                </td>
+                <td class="font-bold ${parseFloat(inv.balance) > 0 ? 'text-red-600' : 'text-emerald-600'}">₹${parseFloat(inv.balance || 0).toFixed(0)}</td>
+                <td class="text-xs font-semibold text-slate-700">${inv.bookedBy || '-'}</td>
+                <td class="whitespace-nowrap">
+                    <button onclick="shareHistoryBillWhatsApp(${inv.id})" class="text-green-600 font-bold hover:underline mr-2 text-xs" title="Send Bill via WhatsApp">WA</button>
+                    <button onclick="loadInvoiceForEditOrPrint(${inv.id}, true)" class="text-emerald-700 font-bold hover:underline mr-2 text-xs">Print</button>
+                    <button onclick="loadInvoiceForEditOrPrint(${inv.id}, false)" class="text-blue-600 font-bold hover:underline mr-2 text-xs">Edit</button>
+                    <button onclick="deleteWithArchive('invoices', ${inv.id}, 'Invoice #${inv.billNo} - ${inv.partyName}')" class="text-red-500 hover:underline text-xs">Del</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+// =========================================================================
+// 8. EVENT TAB LOGIC (VIEW-ONLY DIRECTORY, VIEW MODAL & WHATSAPP SHARE)
+// =========================================================================
+function getDaysLeftFromToday(eventDateStr) {
+    if (!eventDateStr) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const ev = new Date(eventDateStr + 'T00:00:00');
+    if (isNaN(ev.getTime())) return null;
+    const diffMs = ev - today;
+    return Math.round(diffMs / (1000 * 60 * 60 * 24));
+}
+
+function getNextUpcomingEventDate(ev) {
+    const dates = getNormalizedEventDates(ev).sort();
+    if (dates.length === 0) return ev.eventDate || '';
+    const todayStr = getToday();
+    const upcoming = dates.find(d => d >= todayStr);
+    return upcoming || dates[dates.length - 1];
+}
+
+function shareEventToStaffWhatsApp(eventId, staffName) {
+    const ev = appData.events.find(e => e.id === eventId);
+    if (!ev) return;
+    const staffObj = appData.settings.staff.find(s => s.name === staffName);
+    const targetDate = getNextUpcomingEventDate(ev);
+    const daysLeft = getDaysLeftFromToday(targetDate);
+    const studioName = appData.settings.studioName || 'Tom and Jerry Studio';
+    const allDatesFormatted = getNormalizedEventDates(ev).map(d => formatDateDisplay(d)).join(', ');
+    const timeSummary = getFormattedEventTimesSummary(ev);
+
+    const msgLines = [
+        `*${studioName} - Duty Assignment*`,
+        `Hello *${staffName}*,`,
+        `You are assigned to an upcoming shoot:`,
+        `• *Event:* ${ev.eventType || 'Studio Event'}`,
+        `• *Party:* ${ev.name} (${ev.mobile || 'N/A'})`,
+        `• *Date(s):* ${allDatesFormatted} ${daysLeft !== null && daysLeft >= 0 ? `(${daysLeft} days left)` : ''}`,
+        `• *Time:* ${timeSummary || 'As scheduled'}`,
+        `Please confirm your availability. Thank you!`
+    ];
+
+    const encoded = encodeURIComponent(msgLines.join('\n'));
+    let phone = staffObj && staffObj.mobile ? staffObj.mobile.replace(/\D/g, '') : '';
+    if (phone.length === 10) phone = '91' + phone;
+
+    const url = phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+    window.open(url, '_blank');
+}
+
+function openEventViewModal(eventId) {
+    const ev = appData.events.find(e => e.id === eventId);
+    if (!ev) return;
+
+    const linkedInv = ev.linkedInvoiceId
+        ? appData.invoices.find(i => i.id === ev.linkedInvoiceId)
+        : appData.invoices.find(i => i.billNo === ev.billNo);
+
+    const items = (linkedInv && linkedInv.items) ? linkedInv.items : (ev.items || []);
+    const installments = (linkedInv && linkedInv.installments) ? linkedInv.installments : (ev.installments || []);
+    const staffList = ev.assignedStaff || [];
+    const staffPayouts = appData.staffPayments.filter(p => p.eventId === ev.id);
+    const allDatesFormatted = getNormalizedEventDates(ev).map(d => formatDateDisplay(d)).join(', ') || '-';
+    const timeSummary = getFormattedEventTimesSummary(ev);
+
+    document.getElementById('evm-bill-no').innerText = ev.billNo ? `Invoice #${ev.billNo}` : 'Synced Event';
+    document.getElementById('evm-title').innerText = `${ev.name} — ${ev.eventType || 'Studio Event'}`;
+
+    const itemsHtml = items.length > 0
+        ? `<table class="w-full text-xs border border-slate-200 rounded-lg overflow-hidden">
+            <thead class="bg-slate-100 text-slate-600 uppercase">
+                <tr><th class="py-2 px-3 text-left">S.No</th><th class="py-2 px-3 text-left">Particulars</th><th class="py-2 px-3 text-right">Amount (₹)</th></tr>
+            </thead>
+            <tbody>
+                ${items.map((it, idx) => `
+                    <tr class="border-t border-slate-100">
+                        <td class="py-2 px-3">${idx + 1}</td>
+                        <td class="py-2 px-3 font-medium text-slate-800">${it.desc || '-'}</td>
+                        <td class="py-2 px-3 text-right font-bold">₹${parseFloat(it.amt || 0).toFixed(2)}</td>
+                    </tr>
+                `).join('')}
+            </tbody>
+           </table>`
+        : `<div class="text-xs text-slate-400 italic bg-slate-50 p-3 rounded-lg">No itemized particulars listed.</div>`;
+
+    const installmentsHtml = installments.length > 0
+        ? `<div class="space-y-1.5">
+            ${installments.map((inst, idx) => `
+                <div class="flex flex-wrap justify-between items-center bg-emerald-50/60 border border-emerald-200 rounded-lg px-3 py-2 text-xs">
+                    <div>
+                        <span class="font-extrabold text-emerald-800">${idx === 0 ? 'Advance' : 'Installment ' + idx}</span>
+                        <span class="text-slate-500 ml-2">(${formatDateDisplay(inst.date)})</span>
+                    </div>
+                    <div class="font-bold text-slate-800">
+                        ₹${parseFloat(inst.total || 0).toFixed(2)}
+                        <span class="text-[11px] font-normal text-slate-600 ml-1">(Cash: ₹${parseFloat(inst.cash || 0).toFixed(0)} | UPI: ₹${parseFloat(inst.upi || 0).toFixed(0)})</span>
+                    </div>
+                </div>
+            `).join('')}
+           </div>`
+        : `<div class="text-xs text-slate-400 italic">No installments recorded.</div>`;
+
+    const staffHtml = staffList.length > 0
+        ? `<div class="flex flex-wrap gap-2">
+            ${staffList.map(st => `
+                <div class="inline-flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 text-indigo-800 px-3 py-1 rounded-full text-xs font-bold">
+                    <span>${st}</span>
+                    <button type="button" onclick="shareEventToStaffWhatsApp(${ev.id}, '${st.replace(/'/g, "\\'")}')" class="bg-green-600 hover:bg-green-700 text-white rounded-full px-2 py-0.5 text-[10px]">WhatsApp</button>
+                </div>
+            `).join('')}
+           </div>`
+        : `<span class="text-xs text-slate-400">No staff assigned to this event.</span>`;
+
+    const payoutsHtml = staffPayouts.length > 0
+        ? `<div class="mt-3 pt-3 border-t border-slate-200">
+            <div class="text-[11px] font-bold uppercase text-amber-800 mb-1.5">Recorded Staff Payouts for this Event</div>
+            ${staffPayouts.map(p => `
+                <div class="flex justify-between text-xs bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5 mb-1">
+                    <span class="font-bold text-slate-800">${p.staffName} <span class="font-normal text-slate-500">(${formatDateDisplay(p.date)} • ${p.note || 'Shoot'})</span></span>
+                    <span class="font-bold text-amber-800">₹${parseFloat(p.amount).toFixed(0)} (${p.mode})</span>
+                </div>
+            `).join('')}
+           </div>`
+        : '';
+
+    document.getElementById('event-view-modal-body').innerHTML = `
+        <!-- Core Booking Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
+            <div>
+                <div class="text-slate-400 font-bold uppercase text-[10px]">Party Name</div>
+                <div class="font-extrabold text-slate-800 text-sm">${ev.name}</div>
+            </div>
+            <div>
+                <div class="text-slate-400 font-bold uppercase text-[10px]">Party Mobile</div>
+                <div class="font-bold text-emerald-700 text-sm">${ev.mobile || '-'}</div>
+            </div>
+            <div>
+                <div class="text-slate-400 font-bold uppercase text-[10px]">Booking Date</div>
+                <div class="font-semibold text-slate-700">${formatDateDisplay(ev.bookingDate)}</div>
+            </div>
+            <div>
+                <div class="text-slate-400 font-bold uppercase text-[10px]">Booking Reference</div>
+                <div class="font-bold text-amber-700">${ev.reference || 'Direct / Walk-in'}</div>
+            </div>
+            <div>
+                <div class="text-slate-400 font-bold uppercase text-[10px]">Event Type</div>
+                <div class="font-bold text-pink-700">${ev.eventType || '-'}</div>
+            </div>
+            <div>
+                <div class="text-slate-400 font-bold uppercase text-[10px]">Event Date(s) & Time(s)</div>
+                <div class="font-bold text-slate-800">${allDatesFormatted} ${timeSummary ? `• ${timeSummary}` : ''}</div>
+            </div>
+            <div>
+                <div class="text-slate-400 font-bold uppercase text-[10px]">Booked By</div>
+                <div class="font-bold text-indigo-700">${ev.bookedBy || '-'}</div>
+            </div>
+        </div>
+
+        <!-- Financial Totals Strip -->
+        <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="bg-slate-100 p-3 rounded-xl border border-slate-200">
+                <div class="text-[10px] font-bold uppercase text-slate-500">Total Contract</div>
+                <div class="text-base font-extrabold text-slate-800">₹${parseFloat(ev.total || 0).toFixed(2)}</div>
+            </div>
+            <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200">
+                <div class="text-[10px] font-bold uppercase text-emerald-700">Total Paid</div>
+                <div class="text-base font-extrabold text-emerald-700">₹${parseFloat(ev.totalPaid || 0).toFixed(2)}</div>
+            </div>
+            <div class="bg-red-50 p-3 rounded-xl border border-red-200">
+                <div class="text-[10px] font-bold uppercase text-red-700">Pending Balance</div>
+                <div class="text-base font-extrabold text-red-600">₹${parseFloat(ev.pending || 0).toFixed(2)}</div>
+            </div>
+        </div>
+
+        <!-- Invoice Particulars -->
+        <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Invoice Particulars</h4>
+            ${itemsHtml}
+        </div>
+
+        <!-- Payment & Installment History -->
+        <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Payment & Installment History</h4>
+            ${installmentsHtml}
+        </div>
+
+        <!-- Assigned Staff & Payouts -->
+        <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Assigned Staff & Duty WhatsApp</h4>
+            ${staffHtml}
+            ${payoutsHtml}
+        </div>
+    `;
+
+    document.getElementById('event-view-modal').classList.remove('hidden');
+}
+
+function closeEventViewModal() {
+    document.getElementById('event-view-modal').classList.add('hidden');
+}
+
+// Called when clicking an event badge inside the Calendar tab
+function openEventFromCalendar(eventId) {
+    switchTab('event');
+    setTimeout(() => {
+        const rowEl = document.getElementById('event-row-' + eventId);
+        if (rowEl) {
+            rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            rowEl.classList.remove('highlight-event-row');
+            void rowEl.offsetWidth;
+            rowEl.classList.add('highlight-event-row');
+        }
+        openEventViewModal(eventId);
+    }, 80);
+}
+
+function renderEventTable() {
+    const tbody = document.getElementById('e_table_body');
+    tbody.innerHTML = '';
+
+    const sorted = [...appData.events].sort((a, b) => new Date(getNextUpcomingEventDate(a)) - new Date(getNextUpcomingEventDate(b)));
+    if (sorted.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">No events booked yet. Create an invoice in the <strong>Invoice</strong> tab to sync events here.</td></tr>`;
+        return;
+    }
+
+    sorted.forEach(row => {
+        const nextDate = getNextUpcomingEventDate(row);
+        const daysLeft = getDaysLeftFromToday(nextDate);
+        let badgeHtml = `<span class="text-xs text-slate-400">Past</span>`;
+        if (daysLeft === 0) badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-bold animate-pulse">TODAY!</span>`;
+        else if ([7, 5, 3].includes(daysLeft)) badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-bold shadow-sm">🔔 ${daysLeft} Days Left</span>`;
+        else if (daysLeft > 0) badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">${daysLeft} days left</span>`;
+
+        const allDatesArr = getNormalizedEventDates(row);
+        const allDatesText = allDatesArr.map(d => formatDateDisplay(d)).join(', ');
+        const timeSummary = getFormattedEventTimesSummary(row);
+
+        const staffList = row.assignedStaff || [];
+        const staffHtml = staffList.length > 0
+            ? staffList.map(st => `
+                <div class="inline-flex items-center gap-1 bg-indigo-50 border border-indigo-200 text-indigo-800 px-2 py-0.5 rounded-full text-[11px] font-bold mr-1 mb-1">
+                    <span>${st}</span>
+                    <button type="button" onclick="shareEventToStaffWhatsApp(${row.id}, '${st.replace(/'/g, "\\'")}')" title="Send WhatsApp Reminder to ${st}" class="bg-green-500 hover:bg-green-600 text-white rounded-full px-1.5 text-[10px]">WA</button>
+                </div>
+            `).join('')
+            : `<span class="text-xs text-slate-400">Unassigned</span>`;
+
+        tbody.innerHTML += `
+            <tr id="event-row-${row.id}">
+                <td class="pl-4">
+                    <div class="font-bold text-gray-800">${row.name} ${row.billNo ? `<span class="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded ml-1">#${row.billNo}</span>` : ''}</div>
+                    <div class="text-xs text-gray-500">${row.mobile || '-'} ${row.reference ? `• Ref: <strong class="text-amber-700">${row.reference}</strong>` : ''}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">Booked: ${formatDateDisplay(row.bookingDate)} ${row.bookedBy ? `by ${row.bookedBy}` : ''}</div>
+                </td>
+                <td>
+                    <div class="font-semibold text-pink-700">${allDatesText} ${allDatesArr.length > 1 ? `<span class="text-[10px] bg-pink-100 text-pink-800 px-1.5 py-0.5 rounded ml-1">${allDatesArr.length} Days</span>` : ''}</div>
+                    <div class="text-xs text-gray-600">${row.eventType || 'Event'} ${timeSummary ? `• ${timeSummary}` : ''}</div>
+                </td>
+                <td>${badgeHtml}</td>
+                <td class="max-w-[210px]">${staffHtml}</td>
+                <td class="text-xs">
+                    <div class="font-bold text-slate-800">Tot: ₹${parseFloat(row.total || 0).toFixed(0)}</div>
+                    <div class="text-emerald-700 font-semibold">Paid: ₹${parseFloat(row.totalPaid || 0).toFixed(0)}</div>
+                    <div class="text-[10px] text-slate-400">C:₹${parseFloat(row.totalCash || 0).toFixed(0)} | U:₹${parseFloat(row.totalUpi || 0).toFixed(0)}</div>
+                </td>
+                <td class="font-bold ${parseFloat(row.pending) > 0 ? 'text-red-600' : 'text-green-600'}">₹${parseFloat(row.pending || 0).toFixed(0)}</td>
+                <td class="whitespace-nowrap">
+                    <button onclick="openEventViewModal(${row.id})" class="btn-action bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg font-bold text-xs shadow-sm">👁️ View</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+// =========================================================================
+// 9. NOTIFICATIONS (7, 5, 3 DAYS LEFT FOR STUDIO & ASSIGNED STAFF)
+// =========================================================================
+function updateNotificationPermissionLabel() {
+    const lbl = document.getElementById('notif-perm-label');
+    if (!('Notification' in window)) {
+        lbl.innerText = 'Alerts Ready';
+        return;
+    }
+    if (Notification.permission === 'granted') {
+        lbl.innerText = 'Alerts Active';
+    } else if (Notification.permission === 'denied') {
+        lbl.innerText = 'Alerts Blocked';
+    } else {
+        lbl.innerText = 'Enable Alerts';
+    }
+}
+
+function requestDeviceNotificationPermission() {
+    if (!('Notification' in window)) {
+        showToast('In-app reminders are active (Device push unsupported in this view)', 'info');
+        return;
+    }
+    Notification.requestPermission().then(permission => {
+        updateNotificationPermissionLabel();
+        if (permission === 'granted') {
+            showToast('Device notifications enabled!');
+            checkAndTriggerUpcomingNotifications(true);
+        } else {
+            showToast('Notification permission not granted by browser', 'warn');
+        }
+    });
+}
+
+function sendTestNotification() {
+    renderUpcomingAlertsUI();
+    if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('Tom and Jerry Studio', {
+            body: 'Device notifications are working! You will receive 7, 5 & 3 day reminders for events & staff.'
+        });
+        showToast('Test device notification sent!');
+    } else {
+        toggleNotificationDrawer();
+        showToast('Opened in-app notification panel (Click Enable Device Notifications for OS popup)', 'info');
+    }
+}
+
+function getUpcomingMilestoneEvents() {
+    const alerts = [];
+    appData.events.forEach(ev => {
+        const dates = getNormalizedEventDates(ev);
+        let matchedDay = null;
+        let matchedDate = ev.eventDate;
+        for (const dt of dates) {
+            const d = getDaysLeftFromToday(dt);
+            if ([7, 5, 3, 0].includes(d)) {
+                if (matchedDay === null || d < matchedDay) {
+                    matchedDay = d;
+                    matchedDate = dt;
+                }
+            }
+        }
+        if (matchedDay !== null) {
+            alerts.push({ event: ev, daysLeft: matchedDay, matchedDate });
+        }
+    });
+    return alerts.sort((a, b) => a.daysLeft - b.daysLeft);
+}
+
+function renderUpcomingAlertsUI() {
+    const alerts = getUpcomingMilestoneEvents();
+    const badge = document.getElementById('notif-badge');
+    const list = document.getElementById('notification-list');
+
+    if (alerts.length > 0) {
+        badge.innerText = alerts.length;
+        badge.classList.remove('hidden');
+    } else {
+        badge.classList.add('hidden');
+    }
+
+    if (alerts.length === 0) {
+        list.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">No events hitting the 7, 5, or 3-day milestone today.</div>`;
+        return;
+    }
+
+    list.innerHTML = '';
+    alerts.forEach(({ event, daysLeft, matchedDate }) => {
+        const staffStr = (event.assignedStaff && event.assignedStaff.length > 0)
+            ? event.assignedStaff.join(', ')
+            : 'No staff assigned';
+        const tag = daysLeft === 0 ? 'TODAY' : `${daysLeft} DAYS LEFT`;
+        const timeSummary = getFormattedEventTimesSummary(event);
+
+        const waButtons = (event.assignedStaff || []).map(st =>
+            `<button onclick="shareEventToStaffWhatsApp(${event.id}, '${st.replace(/'/g, "\\'")}')" class="bg-green-600 hover:bg-green-700 text-white px-2 py-0.5 rounded text-[10px] font-bold">WhatsApp ${st}</button>`
+        ).join(' ');
+
+        list.innerHTML += `
+            <div class="bg-white p-3 rounded-lg border border-amber-200 shadow-sm">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2 py-0.5 rounded">${tag}</span>
+                    <span class="text-[11px] font-bold text-slate-500">${formatDateDisplay(matchedDate)}</span>
+                </div>
+                <div class="font-bold text-sm text-slate-800">${event.name} (${event.eventType || 'Event'})</div>
+                <div class="text-xs text-slate-600 mt-0.5">Time: ${timeSummary || 'Scheduled'}</div>
+                <div class="text-xs text-indigo-700 font-semibold mt-1">Staff: ${staffStr}</div>
+                <div class="mt-2 flex flex-wrap gap-1">
+                    <button onclick="toggleNotificationDrawer(); openEventFromCalendar(${event.id});" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2 py-0.5 rounded text-[10px] font-bold">View Event</button>
+                    ${waButtons}
+                </div>
+            </div>
+        `;
+    });
+}
+
+function checkAndTriggerUpcomingNotifications(force = false) {
+    renderUpcomingAlertsUI();
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+    const todayKey = 'tnj_notified_' + getToday();
+    if (!force && sessionStorage.getItem(todayKey)) return;
+
+    const alerts = getUpcomingMilestoneEvents();
+    if (alerts.length > 0) {
+        alerts.forEach(({ event, daysLeft, matchedDate }) => {
+            const staffList = (event.assignedStaff || []).join(', ') || 'Studio Team';
+            const label = daysLeft === 0 ? 'Today!' : `in ${daysLeft} days`;
+            new Notification(`Reminder (${label}): ${event.name}`, {
+                body: `${event.eventType || 'Event'} on ${formatDateDisplay(matchedDate)}. Assigned Staff: ${staffList}`
+            });
+        });
+        sessionStorage.setItem(todayKey, '1');
+    }
+}
+
+function toggleNotificationDrawer() {
+    renderUpcomingAlertsUI();
+    document.getElementById('notification-drawer').classList.toggle('hidden');
+}
+
+// =========================================================================
+// 10. STAFF MANAGEMENT & STAFF EVENT PAYMENTS
+// =========================================================================
+function saveStaffMember() {
+    const name = document.getElementById('st_name').value.trim();
+    const mobile = document.getElementById('st_mobile').value.trim();
+    const designation = document.getElementById('st_designation').value.trim() || 'Photographer';
+    const salary = parseFloat(document.getElementById('st_salary').value) || 0;
+
+    if (!name) {
+        showToast('Please enter Staff Name', 'error');
+        return;
+    }
+
+    if (editingStaffId) {
+        const idx = appData.settings.staff.findIndex(s => s.id === editingStaffId);
+        if (idx !== -1) {
+            appData.settings.staff[idx] = { id: editingStaffId, name, mobile, designation, salary, updatedAt: Date.now() };
+        }
+    } else {
+        appData.settings.staff.push({ id: Date.now(), name, mobile, designation, salary, updatedAt: Date.now() });
+    }
+
+    saveData();
+    clearStaffForm();
+    refreshAll();
+    showToast('Staff member saved!');
+}
+
+function editStaffMember(id) {
+    const s = appData.settings.staff.find(st => st.id === id);
+    if (!s) return;
+    editingStaffId = id;
+    document.getElementById('st_name').value = s.name;
+    document.getElementById('st_mobile').value = s.mobile || '';
+    document.getElementById('st_designation').value = s.designation || '';
+    document.getElementById('st_salary').value = s.salary || 0;
+    document.getElementById('btn_save_staff').innerText = 'Update Staff';
+}
+
+function clearStaffForm() {
+    editingStaffId = null;
+    document.getElementById('st_name').value = '';
+    document.getElementById('st_mobile').value = '';
+    document.getElementById('st_designation').value = '';
+    document.getElementById('st_salary').value = '';
+    document.getElementById('btn_save_staff').innerText = 'Save Staff';
+}
+
+function deleteStaffMember(id) {
+    const s = appData.settings.staff.find(st => st.id === id);
+    if (!s) return;
+    askConfirm('Remove Staff', `Remove ${s.name} from Staff Directory?`, () => {
+        appData.settings.staff = appData.settings.staff.filter(st => st.id !== id);
+        syncConfig.pendingDeletes.push({ collection: 'staff', id: id, deletedAtTs: Date.now() });
+        saveSyncConfigState();
+        saveData();
+        refreshAll();
+        showToast('Staff member removed', 'info');
+    });
+}
+
+function renderStaffDirectory() {
+    const tbody = document.getElementById('staff_directory_body');
+    tbody.innerHTML = '';
+    if (appData.settings.staff.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-5 text-slate-400">No staff added yet. Add your team above.</td></tr>`;
+        return;
+    }
+
+    appData.settings.staff.forEach(s => {
+        const assignedCount = appData.events.filter(e => (e.assignedStaff || []).includes(s.name)).length;
+        tbody.innerHTML += `
+            <tr>
+                <td class="pl-4 font-bold text-slate-800">${s.name}</td>
+                <td class="font-semibold text-emerald-700">${s.mobile || '-'}</td>
+                <td><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-xs font-bold">${s.designation || 'Staff'}</span></td>
+                <td class="font-semibold">₹${s.salary || 0}/day</td>
+                <td><span class="font-bold text-pink-700">${assignedCount}</span> events</td>
+                <td>
+                    <button onclick="editStaffMember(${s.id})" class="text-blue-600 font-bold mr-2 hover:underline text-xs">Edit</button>
+                    <button onclick="deleteStaffMember(${s.id})" class="text-red-500 hover:underline text-xs">Del</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+function renderStaffDropdownsAndCheckboxes() {
+    const staffList = appData.settings.staff;
+
+    // 1. Booked By dropdown on Invoice
+    const sel = document.getElementById('inv_booked_by');
+    if (sel) {
+        const prev = sel.value;
+        sel.innerHTML = staffList.length > 0
+            ? `<option value="">-- Select Staff --</option>`
+            : `<option value="">-- Add Staff in Staff Tab --</option>`;
+
+        staffList.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.name;
+            opt.text = `${s.name} (${s.designation || 'Staff'}${s.mobile ? ' - ' + s.mobile : ''})`;
+            sel.add(opt);
+        });
+
+        if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+            sel.value = prev;
+        }
+    }
+    syncBillBookedByDisplay();
+
+    // 2. Multi-select checkboxes for Invoice
+    const box = document.getElementById('inv_staff_checkboxes');
+    if (box) {
+        const checkedVals = getSelectedStaffFromCheckboxes('inv-staff-cb');
+        if (staffList.length === 0) {
+            box.innerHTML = `<span class="text-xs text-slate-400">Add staff in the Staff tab to assign team members here.</span>`;
+        } else {
+            box.innerHTML = staffList.map(s => `
+                <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer hover:border-indigo-400">
+                    <input type="checkbox" class="inv-staff-cb rounded text-indigo-600" value="${s.name}" ${checkedVals.includes(s.name) ? 'checked' : ''}>
+                    <span>${s.name}</span>
+                    <span class="text-[10px] text-slate-400">(${s.designation || 'Staff'})</span>
+                </label>
+            `).join('');
+        }
+    }
+
+    // 3. Staff Event Payment Event Dropdown & Staff Dropdown
+    const evSel = document.getElementById('sp_event_select');
+    const prevEv = evSel.value;
+    evSel.innerHTML = `<option value="">-- Select Booked Event --</option>`;
+    [...appData.events].sort((a, b) => new Date(b.eventDate) - new Date(a.eventDate)).forEach(ev => {
+        const opt = document.createElement('option');
+        opt.value = ev.id;
+        opt.text = `${ev.name} - ${ev.eventType || 'Event'} (${formatDateDisplay(ev.eventDate)})`;
+        evSel.add(opt);
+    });
+    if (prevEv) evSel.value = prevEv;
+
+    const spStaffSel = document.getElementById('sp_staff_select');
+    const prevSpSt = spStaffSel.value;
+    spStaffSel.innerHTML = '';
+    staffList.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.name;
+        opt.text = `${s.name} (${s.designation || 'Staff'})`;
+        spStaffSel.add(opt);
+    });
+    if (prevSpSt) spStaffSel.value = prevSpSt;
+}
+
+function filterStaffForSelectedEvent() {
+    const evId = parseInt(document.getElementById('sp_event_select').value, 10);
+    const ev = appData.events.find(e => e.id === evId);
+    const spStaffSel = document.getElementById('sp_staff_select');
+    spStaffSel.innerHTML = '';
+
+    const allStaff = appData.settings.staff;
+    const assigned = ev && ev.assignedStaff ? ev.assignedStaff : [];
+
+    allStaff.forEach(s => {
+        const isAssigned = assigned.includes(s.name);
+        const opt = document.createElement('option');
+        opt.value = s.name;
+        opt.text = `${s.name} ${isAssigned ? '★ (Assigned)' : ''}`;
+        spStaffSel.add(opt);
+    });
+    if (assigned.length > 0) spStaffSel.value = assigned[0];
+}
+
+function saveStaffPayment() {
+    const eventId = parseInt(document.getElementById('sp_event_select').value, 10);
+    const staffName = document.getElementById('sp_staff_select').value;
+    const date = document.getElementById('sp_date').value;
+    const amount = parseFloat(document.getElementById('sp_amount').value) || 0;
+    const mode = document.getElementById('sp_mode').value;
+    const note = document.getElementById('sp_note').value.trim();
+
+    if (!eventId || !staffName || amount <= 0) {
+        showToast('Select Event, Staff, and enter valid Amount', 'error');
+        return;
+    }
+
+    const ev = appData.events.find(e => e.id === eventId);
+    const obj = {
+        id: editingSpId || Date.now(),
+        updatedAt: Date.now(),
+        eventId,
+        eventLabel: ev ? `${ev.name} (${formatDateDisplay(ev.eventDate)})` : 'Event',
+        staffName,
+        date,
+        amount,
+        mode,
+        note
+    };
+
+    if (editingSpId) {
+        const idx = appData.staffPayments.findIndex(p => p.id === editingSpId);
+        if (idx !== -1) appData.staffPayments[idx] = obj;
+    } else {
+        appData.staffPayments.push(obj);
+    }
+
+    saveData();
+    clearStaffPaymentForm();
+    refreshAll();
+    showToast('Staff event payment saved!');
+}
+
+function editStaffPayment(id) {
+    const p = appData.staffPayments.find(item => item.id === id);
+    if (!p) return;
+    editingSpId = id;
+    document.getElementById('sp_event_select').value = p.eventId;
+    document.getElementById('sp_staff_select').value = p.staffName;
+    document.getElementById('sp_date').value = p.date;
+    document.getElementById('sp_amount').value = p.amount;
+    document.getElementById('sp_mode').value = p.mode || 'Cash';
+    document.getElementById('sp_note').value = p.note || '';
+    document.getElementById('btn_save_sp').innerText = 'Update Payment';
+}
+
+function clearStaffPaymentForm() {
+    editingSpId = null;
+    document.getElementById('sp_amount').value = '';
+    document.getElementById('sp_note').value = '';
+    document.getElementById('sp_date').value = getToday();
+    document.getElementById('btn_save_sp').innerText = 'Save Payment';
+}
+
+function renderStaffPaymentTable() {
+    const tbody = document.getElementById('sp_table_body');
+    tbody.innerHTML = '';
+    const list = [...appData.staffPayments].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-5 text-slate-400">No staff event payments recorded yet.</td></tr>`;
+        return;
+    }
+
+    list.forEach(p => {
+        tbody.innerHTML += `
+            <tr>
+                <td class="pl-4 font-semibold">${formatDateDisplay(p.date)}</td>
+                <td class="font-bold text-indigo-800">${p.staffName}</td>
+                <td class="text-xs font-semibold text-pink-700">${p.eventLabel}</td>
+                <td class="font-bold text-emerald-700">₹${parseFloat(p.amount).toFixed(2)}</td>
+                <td><span class="px-2 py-0.5 rounded bg-slate-100 text-xs font-bold">${p.mode}</span></td>
+                <td class="text-xs text-slate-500">${p.note || '-'}</td>
+                <td>
+                    <button onclick="editStaffPayment(${p.id})" class="text-blue-600 font-bold mr-2 hover:underline text-xs">Edit</button>
+                    <button onclick="deleteWithArchive('staffPayments', ${p.id}, 'Staff Payment: ${p.staffName} ₹${p.amount}')" class="text-red-500 hover:underline text-xs">Del</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+// =========================================================================
+// 11. XEROX, STUDIO & CALENDAR
+// =========================================================================
+function clearForm(type) {
+    const today = getToday();
+    if (type === 'xerox') {
+        document.getElementById('x_date').value = today;
+        document.getElementById('x_start').value = '';
+        document.getElementById('x_end').value = '';
+        document.getElementById('x_expense').value = 0;
+        document.getElementById('x_remark_type').value = 'None';
+        document.getElementById('x_remark_text').value = '';
+        document.getElementById('x_yasmin').checked = false;
+        calcXerox();
+    } else if (type === 'studio') {
+        document.getElementById('s_date').value = today;
+        ['s_pp_cnt', 's_pp_amt', 's_maxi_cnt', 's_maxi_amt', 's_frame_cnt', 's_frame_amt', 's_lam_cnt', 's_lam_amt'].forEach(id => document.getElementById(id).value = '');
+        calcStudio();
+    }
+    cancelEdit();
+}
+
+function startEdit(type, id) {
+    editingId = id;
+    editingType = type;
+    const item = appData[type].find(i => i.id === id);
+    if (!item) return;
+
+    if (type === 'xerox') {
+        document.getElementById('x_date').value = item.date;
+        document.getElementById('x_status').value = item.status;
+        document.getElementById('x_start').value = item.start;
+        document.getElementById('x_end').value = item.end;
+        document.getElementById('x_remark_type').value = item.remarkType;
+        document.getElementById('x_remark_text').value = item.remarkText;
+        document.getElementById('x_expense').value = item.expense;
+        document.getElementById('x_yasmin').checked = item.yasmin;
+        toggleXeroxFields();
+        toggleRemarkText();
+        calcXerox();
+        document.getElementById('btn_save_xerox').innerText = 'Update Entry';
+    } else if (type === 'studio') {
+        document.getElementById('s_date').value = item.date;
+        document.getElementById('s_pp_cnt').value = item.passport.cnt;
+        document.getElementById('s_pp_amt').value = item.passport.amt;
+        document.getElementById('s_maxi_cnt').value = item.maxi.cnt;
+        document.getElementById('s_maxi_amt').value = item.maxi.amt;
+        document.getElementById('s_frame_cnt').value = item.frame.cnt;
+        document.getElementById('s_frame_amt').value = item.frame.amt;
+        document.getElementById('s_lam_cnt').value = item.lam.cnt;
+        document.getElementById('s_lam_amt').value = item.lam.amt;
+        calcStudio();
+        document.getElementById('btn_save_studio').innerText = 'Update Entry';
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelEdit() {
+    editingId = null;
+    editingType = null;
+    document.getElementById('btn_save_xerox').innerText = 'Save Entry';
+    document.getElementById('btn_save_studio').innerText = 'Save Studio Entry';
+}
+
+function saveOrUpdate(type, newObj) {
+    if (editingId && editingType === type) {
+        const index = appData[type].findIndex(i => i.id === editingId);
+        if (index !== -1) appData[type][index] = { ...newObj, id: editingId, updatedAt: Date.now() };
+    } else {
+        appData[type].push({ ...newObj, updatedAt: Date.now() });
+    }
+    saveData();
+    clearForm(type);
+    showToast('Entry saved!');
+}
+
+// Xerox
+function toggleXeroxFields() {
+    const status = document.getElementById('x_status').value;
+    const container = document.getElementById('x_data_container');
+    if (status === 'Holiday') container.classList.add('opacity-50', 'pointer-events-none');
+    else container.classList.remove('opacity-50', 'pointer-events-none');
+}
+function toggleRemarkText() {
+    const type = document.getElementById('x_remark_type').value;
+    const box = document.getElementById('div_x_remark_other');
+    if (type === 'Others' || type === 'Service') box.classList.remove('hidden');
+    else box.classList.add('hidden');
+}
+function calcXerox() {
+    const start = parseInt(document.getElementById('x_start').value) || 0;
+    const end = parseInt(document.getElementById('x_end').value) || 0;
+    const expense = parseFloat(document.getElementById('x_expense').value) || 0;
+    const cost = parseFloat(appData.settings.xeroxCost) || 1;
+    let copies = end - start;
+    if (copies < 0) copies = 0;
+    let total = copies * cost;
+    document.getElementById('x_disp_copies').innerText = copies;
+    document.getElementById('x_disp_total').innerText = total.toFixed(2);
+    document.getElementById('x_disp_earnings').innerText = (total - expense).toFixed(2);
+}
+function saveXerox() {
+    const obj = {
+        id: Date.now(),
+        date: document.getElementById('x_date').value,
+        status: document.getElementById('x_status').value,
+        start: document.getElementById('x_start').value,
+        end: document.getElementById('x_end').value,
+        remarkType: document.getElementById('x_remark_type').value,
+        remarkText: document.getElementById('x_remark_text').value,
+        expense: document.getElementById('x_expense').value,
+        copies: document.getElementById('x_disp_copies').innerText,
+        totalXerox: document.getElementById('x_disp_total').innerText,
+        earnings: document.getElementById('x_disp_earnings').innerText,
+        yasmin: document.getElementById('x_yasmin').checked
+    };
+    saveOrUpdate('xerox', obj);
+    renderXeroxTable();
+    renderCalendar();
+}
+function renderXeroxTable() {
+    const tbody = document.getElementById('x_table_body');
+    tbody.innerHTML = '';
+    [...appData.xerox].sort((a, b) => new Date(a.date) - new Date(b.date)).forEach(row => {
+        tbody.innerHTML += `<tr>
+            <td class="pl-4 font-semibold text-gray-700">${formatDateDisplay(row.date)}</td>
+            <td><span class="px-2 py-1 rounded text-xs font-bold ${row.status === 'Working' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}">${row.status}</span></td>
+            <td>${row.copies}</td><td>${row.expense}</td>
+            <td class="text-green-700 font-bold">${row.earnings}</td><td>${row.yasmin ? '<span class="text-blue-600">✓</span>' : '-'}</td>
+            <td>
+                <button onclick="startEdit('xerox', ${row.id})" class="text-blue-600 mr-2 hover:underline">Edit</button>
+                <button onclick="deleteWithArchive('xerox', ${row.id}, 'Xerox (${formatDateDisplay(row.date)}) - ₹${row.earnings}')" class="text-red-500 hover:underline">Del</button>
+            </td>
+        </tr>`;
+    });
+}
+
+// Studio
+function calcStudio() {
+    let total = 0;
+    ['s_pp_amt', 's_maxi_amt', 's_frame_amt', 's_lam_amt'].forEach(id => total += parseFloat(document.getElementById(id).value) || 0);
+    document.getElementById('s_total_display').innerText = total.toFixed(2);
+}
+function saveStudio() {
+    const obj = {
+        id: Date.now(),
+        date: document.getElementById('s_date').value,
+        passport: { cnt: document.getElementById('s_pp_cnt').value, amt: document.getElementById('s_pp_amt').value },
+        maxi: { cnt: document.getElementById('s_maxi_cnt').value, amt: document.getElementById('s_maxi_amt').value },
+        frame: { cnt: document.getElementById('s_frame_cnt').value, amt: document.getElementById('s_frame_amt').value },
+        lam: { cnt: document.getElementById('s_lam_cnt').value, amt: document.getElementById('s_lam_amt').value },
+        total: document.getElementById('s_total_display').innerText
+    };
+    saveOrUpdate('studio', obj);
+    renderStudioTable();
+    renderCalendar();
+}
+function renderStudioTable() {
+    const tbody = document.getElementById('s_table_body');
+    tbody.innerHTML = '';
+    [...appData.studio].sort((a, b) => new Date(a.date) - new Date(b.date)).forEach(row => {
+        tbody.innerHTML += `<tr>
+            <td class="pl-4 font-semibold text-gray-700">${formatDateDisplay(row.date)}</td>
+            <td>${row.passport.cnt || 0}</td><td>${row.maxi.cnt || 0}</td><td>${row.frame.cnt || 0}</td><td>${row.lam.cnt || 0}</td>
+            <td class="font-bold text-purple-700">${row.total}</td>
+            <td>
+                <button onclick="startEdit('studio', ${row.id})" class="text-blue-600 mr-2 hover:underline">Edit</button>
+                <button onclick="deleteWithArchive('studio', ${row.id}, 'Studio Work (${formatDateDisplay(row.date)}) - ₹${row.total}')" class="text-red-500 hover:underline">Del</button>
+            </td>
+        </tr>`;
+    });
+}
+
+// Calendar (Supports Multi-Day Events & Clickable badges -> opens View in Events tab directly)
+function renderCalendar() {
+    const year = parseInt(document.getElementById('cal_year').value);
+    const month = parseInt(document.getElementById('cal_month').value);
+    const grid = document.getElementById('calendar_grid');
+    grid.innerHTML = '';
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    for (let i = 0; i < firstDay; i++) grid.innerHTML += `<div class="bg-gray-50 cal-cell rounded-lg"></div>`;
+
+    for (let d = 1; d <= daysInMonth; d++) {
+        let dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}`;
+        let total = 0;
+
+        appData.xerox.filter(r => r.date === dateStr).forEach(x => { total += parseFloat(x.earnings) || 0; });
+        appData.studio.filter(r => r.date === dateStr).forEach(s => { total += parseFloat(s.total) || 0; });
+        appData.events.forEach(e => {
+            (e.installments || []).forEach(inst => {
+                if (inst.date === dateStr) total += parseFloat(inst.total) || 0;
+            });
+        });
+
+        const eventsOnDay = appData.events.filter(e => getNormalizedEventDates(e).includes(dateStr));
+        let eventHtml = '';
+        eventsOnDay.forEach(e => {
+            const datesArr = getNormalizedEventDates(e);
+            const dayIdx = datesArr.indexOf(dateStr);
+            const dayTag = datesArr.length > 1 ? ` (D${dayIdx + 1})` : '';
+            eventHtml += `<button type="button" onclick="openEventFromCalendar(${e.id})" class="w-full text-left bg-pink-100 hover:bg-pink-200 text-pink-900 px-1.5 py-0.5 mt-1 rounded text-[10px] font-bold truncate border border-pink-300 cursor-pointer transition shadow-xs" title="Click to view ${e.name} (${e.eventType || 'Event'}) in Events tab">★ ${e.name}${dayTag}</button>`;
+        });
+
+        grid.innerHTML += `
+            <div class="bg-white border border-gray-100 cal-cell p-1 flex flex-col justify-between rounded-lg">
+                <div class="text-right text-sm text-gray-500 font-semibold border-b border-gray-50 pb-1 mr-1">${d}</div>
+                <div class="flex-grow flex flex-col justify-start overflow-hidden">
+                    ${eventHtml}
+                </div>
+                <div class="text-xs text-center ${total > 0 ? 'text-green-700 font-bold bg-green-50 border border-green-100' : ''} rounded py-1 mt-1">
+                    ${total > 0 ? '₹' + total.toFixed(0) : ''}
+                </div>
+            </div>`;
+    }
+}
+
+// =========================================================================
+// 12. REPORTS (INCLUDING STAFF REPORT & REFERENCE REPORT)
+// =========================================================================
+function filterByReportRange(dateStr) {
+    const sDate = document.getElementById('report_start').value;
+    const eDate = document.getElementById('report_end').value;
+    if (!sDate && !eDate) return true;
+    if (!dateStr) return false;
+    if (sDate && dateStr < sDate) return false;
+    if (eDate && dateStr > eDate) return false;
+    return true;
+}
+
+function eventMatchesReportRange(ev) {
+    const dates = getNormalizedEventDates(ev);
+    if (dates.length === 0) return filterByReportRange(ev.eventDate);
+    return dates.some(d => filterByReportRange(d));
+}
+
+function buildStaffReportRows() {
+    return appData.settings.staff.map(st => {
+        const assignedEvents = appData.events.filter(ev =>
+            eventMatchesReportRange(ev) && (ev.assignedStaff || []).includes(st.name)
+        );
+        const eventPayouts = appData.staffPayments.filter(p =>
+            filterByReportRange(p.date) && p.staffName === st.name
+        );
+
+        const totalEventPaid = eventPayouts.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+
+        return {
+            name: st.name,
+            mobile: st.mobile || '-',
+            designation: st.designation || 'Staff',
+            assignedCount: assignedEvents.length,
+            assignedNames: assignedEvents.map(e => `${e.name} (${getNormalizedEventDates(e).map(d => formatDateDisplay(d)).join(', ')})`).join(' | ') || '-',
+            totalEventPaid
+        };
+    });
+}
+
+function buildReferenceReportRows() {
+    const map = {};
+    appData.events.filter(ev => eventMatchesReportRange(ev)).forEach(ev => {
+        const ref = (ev.reference || 'Direct / Walk-in').trim() || 'Direct / Walk-in';
+        if (!map[ref]) {
+            map[ref] = { reference: ref, count: 0, totalContract: 0, totalPaid: 0, totalCash: 0, totalUpi: 0, pending: 0 };
+        }
+        map[ref].count += 1;
+        map[ref].totalContract += parseFloat(ev.total) || 0;
+        map[ref].totalPaid += parseFloat(ev.totalPaid) || 0;
+        map[ref].totalCash += parseFloat(ev.totalCash) || 0;
+        map[ref].totalUpi += parseFloat(ev.totalUpi) || 0;
+        map[ref].pending += parseFloat(ev.pending) || 0;
+    });
+    return Object.values(map).sort((a, b) => b.totalContract - a.totalContract);
+}
+
+function renderReportPreviews() {
+    const stBody = document.getElementById('report_staff_preview');
+    const stRows = buildStaffReportRows();
+    stBody.innerHTML = stRows.length === 0
+        ? `<tr><td colspan="4" class="text-center py-4 text-slate-400">No staff records.</td></tr>`
+        : stRows.map(r => `
+            <tr>
+                <td class="font-bold text-slate-800">${r.name}</td>
+                <td>${r.designation}</td>
+                <td>${r.assignedCount}</td>
+                <td class="font-bold text-amber-700">₹${r.totalEventPaid.toFixed(0)}</td>
+            </tr>
+        `).join('');
+
+    const refBody = document.getElementById('report_ref_preview');
+    const refRows = buildReferenceReportRows();
+    refBody.innerHTML = refRows.length === 0
+        ? `<tr><td colspan="5" class="text-center py-4 text-slate-400">No bookings in selected range.</td></tr>`
+        : refRows.map(r => `
+            <tr>
+                <td class="font-bold text-amber-800">${r.reference}</td>
+                <td>${r.count}</td>
+                <td class="font-bold">₹${r.totalContract.toFixed(0)}</td>
+                <td class="text-emerald-700 font-bold">₹${r.totalPaid.toFixed(0)}</td>
+                <td class="text-red-600 font-bold">₹${r.pending.toFixed(0)}</td>
+            </tr>
+        `).join('');
+}
+
+function exportToCSV(type) {
+    let data = [], headers = [];
+
+    if (type === 'xerox') {
+        headers = ["Date", "Status", "Copies", "Expenses", "Earnings", "Yasmin"];
+        data = appData.xerox.filter(r => filterByReportRange(r.date)).sort((a, b) => new Date(a.date) - new Date(b.date))
+            .map(r => [formatDateDisplay(r.date), r.status, r.copies, r.expense, r.earnings, r.yasmin ? "Yes" : "No"]);
+    } else if (type === 'studio') {
+        headers = ["Date", "Passport Amt", "Maxi Amt", "Frame Amt", "Lamination Amt", "Total"];
+        data = appData.studio.filter(r => filterByReportRange(r.date)).sort((a, b) => new Date(a.date) - new Date(b.date))
+            .map(r => [formatDateDisplay(r.date), r.passport.amt || 0, r.maxi.amt || 0, r.frame.amt || 0, r.lam.amt || 0, r.total]);
+    } else if (type === 'event') {
+        headers = ["Bill No", "Party Name", "Mobile", "Booking Date", "Reference", "Event Type", "Event Date(s)", "Event Time(s)", "Booked By", "Assigned Staff", "Total Contract", "Cash Paid", "UPI Paid", "Total Paid", "Pending"];
+        data = appData.events.filter(ev => eventMatchesReportRange(ev)).sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate))
+            .map(r => [
+                r.billNo || '-', r.name, r.mobile || '-', formatDateDisplay(r.bookingDate), r.reference || 'Direct', r.eventType || '-',
+                getNormalizedEventDates(r).map(d => formatDateDisplay(d)).join(' | '), getFormattedEventTimesSummary(r) || '-', r.bookedBy || '-',
+                (r.assignedStaff || []).join(' / ') || '-', r.total, r.totalCash || 0, r.totalUpi || 0, r.totalPaid || 0, r.pending || 0
+            ]);
+    } else if (type === 'staff') {
+        headers = ["Staff Name", "Contact", "Designation", "Assigned Events Count", "Event Shoot Payouts (Rs)", "Assigned Event List"];
+        data = buildStaffReportRows().map(r => [
+            r.name, r.mobile, r.designation, r.assignedCount, r.totalEventPaid, r.assignedNames
+        ]);
+    } else if (type === 'reference') {
+        headers = ["Booking Reference", "Total Bookings", "Total Contract Value (Rs)", "Cash Collected (Rs)", "UPI Collected (Rs)", "Total Collected (Rs)", "Pending Balance (Rs)"];
+        data = buildReferenceReportRows().map(r => [
+            r.reference, r.count, r.totalContract, r.totalCash, r.totalUpi, r.totalPaid, r.pending
+        ]);
+    }
+
+    if (data.length === 0) {
+        showToast('No records found for this report', 'warn');
+        return;
+    }
+
+    const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const csvRows = [headers.map(escapeCsv).join(","), ...data.map(row => row.map(escapeCsv).join(","))];
+    const blob = new Blob([csvRows.join("\n")], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `TomAndJerryStudio_${type}_report.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded ${type} report CSV`);
+}
+
+// =========================================================================
+// 13. DELETE HISTORY (ARCHIVE, RESTORE, PERMANENT DELETE) & BACKUP
+// =========================================================================
+function deleteWithArchive(collectionName, id, summaryLabel) {
+    askConfirm('Move to Delete History', `Delete "${summaryLabel}"? You can restore it later from Delete History.`, () => {
+        const idx = appData[collectionName].findIndex(item => item.id === id);
+        if (idx === -1) return;
+        const [removed] = appData[collectionName].splice(idx, 1);
+
+        syncConfig.pendingDeletes.push({ collection: collectionName, id: id, deletedAtTs: Date.now() });
+
+        // If an Invoice is deleted, also remove its synced Event entry
+        if (collectionName === 'invoices') {
+            appData.events.filter(e => e.linkedInvoiceId === id).forEach(ev => {
+                syncConfig.pendingDeletes.push({ collection: 'events', id: ev.id, deletedAtTs: Date.now() });
+            });
+            appData.events = appData.events.filter(e => e.linkedInvoiceId !== id);
+        }
+        saveSyncConfigState();
+
+        appData.deletedHistory.unshift({
+            archiveId: Date.now() + Math.random(),
+            deletedAt: new Date().toLocaleString(),
+            module: collectionName,
+            summary: summaryLabel,
+            data: removed
+        });
+
+        saveData();
+        refreshAll();
+        showToast('Moved to Delete History', 'info');
+    });
+}
+
+function restoreDeletedItem(archiveId) {
+    const idx = appData.deletedHistory.findIndex(d => d.archiveId === archiveId);
+    if (idx === -1) return;
+    const [entry] = appData.deletedHistory.splice(idx, 1);
+    if (Array.isArray(appData[entry.module])) {
+        const restoredRecord = { ...entry.data, updatedAt: Date.now() };
+        appData[entry.module].push(restoredRecord);
+        syncConfig.pendingDeletes = syncConfig.pendingDeletes.filter(d => !(d.collection === entry.module && String(d.id) === String(restoredRecord.id)));
+        saveSyncConfigState();
+        if (entry.module === 'invoices') {
+            syncInvoiceToEvent(restoredRecord);
+        }
+    }
+    saveData();
+    refreshAll();
+    showToast('Record restored successfully!');
+}
+
+function permanentlyDeleteItem(archiveId) {
+    askConfirm('Permanent Delete', 'Permanently remove this item from Delete History?', () => {
+        appData.deletedHistory = appData.deletedHistory.filter(d => d.archiveId !== archiveId);
+        saveData();
+        renderDeletedHistory();
+        showToast('Permanently deleted', 'info');
+    });
+}
+
+function emptyDeleteHistory() {
+    if (appData.deletedHistory.length === 0) return;
+    askConfirm('Empty Delete History', 'Permanently erase all items in Delete History?', () => {
+        appData.deletedHistory = [];
+        saveData();
+        renderDeletedHistory();
+        showToast('Delete History cleared', 'info');
+    });
+}
+
+function renderDeletedHistory() {
+    const tbody = document.getElementById('deleted_table_body');
+    tbody.innerHTML = '';
+    if (appData.deletedHistory.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-slate-400">Delete History is empty.</td></tr>`;
+        return;
+    }
+
+    const moduleNames = {
+        invoices: 'Invoice / Bill',
+        events: 'Event Booking',
+        xerox: 'Xerox Log',
+        studio: 'Studio Work',
+        staffPayments: 'Staff Event Payment'
+    };
+
+    appData.deletedHistory.forEach(item => {
+        tbody.innerHTML += `
+            <tr>
+                <td class="pl-4 text-xs text-slate-500">${item.deletedAt}</td>
+                <td><span class="px-2 py-0.5 rounded bg-red-50 text-red-700 text-xs font-bold uppercase">${moduleNames[item.module] || item.module}</span></td>
+                <td class="font-semibold text-slate-800">${item.summary}</td>
+                <td class="whitespace-nowrap">
+                    <button onclick="restoreDeletedItem(${item.archiveId})" class="text-emerald-600 font-bold mr-3 hover:underline text-xs">Restore</button>
+                    <button onclick="permanentlyDeleteItem(${item.archiveId})" class="text-red-500 hover:underline text-xs">Delete Forever</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+function exportData() {
+    const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `TomAndJerryStudio_Backup_${getToday()}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast('Backup JSON downloaded');
+}
+
+function importData(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const parsed = JSON.parse(e.target.result);
+            appData = { ...defaultData, ...parsed };
+            saveData();
+            applyStudioBranding();
+            initPrintPreferences();
+            refreshAll();
+            showToast('Backup restored successfully!');
+        } catch (err) {
+            showToast('Invalid JSON backup file', 'error');
+        }
+    };
+    reader.readAsText(file);
+}
+
+function resetData() {
+    askConfirm('Reset Entire System', 'WARNING: All bills, events, staff, and logs will be erased. Continue?', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+    });
+}
+</script>
+</body>
+</html>
