@@ -385,7 +385,7 @@
                         <span>🔔</span>
                         <span class="hidden sm:inline" id="notif-perm-label">Enable Alerts</span>
                     </button>
-                    <button onclick="toggleNotificationDrawer()" class="relative bg-white/15 hover:bg-white/25 p-2 rounded-lg transition" title="Event & Staff Reminders (7, 5, 3 Days)">
+                    <button onclick="toggleNotificationDrawer()" class="relative bg-white/15 hover:bg-white/25 p-2 rounded-lg transition" title="Event & Staff Reminders (1 to 7 days)">
                         <span class="text-base">📅</span>
                         <span id="notif-badge" class="hidden absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shadow">0</span>
                     </button>
@@ -417,7 +417,7 @@
     <div class="bg-slate-800 text-white px-4 py-3 flex justify-between items-center">
         <div>
             <h3 class="font-bold text-sm">Upcoming Event Alerts</h3>
-            <p class="text-[11px] text-slate-300">7, 5 & 3 Days Countdown (Studio & Staff)</p>
+            <p class="text-[11px] text-slate-300">1 to 7 days Countdown (Studio & Staff)</p>
         </div>
         <button onclick="toggleNotificationDrawer()" class="text-slate-300 hover:text-white font-bold text-lg">✕</button>
     </div>
@@ -1157,7 +1157,7 @@
             <!-- Device Notifications -->
             <div class="mb-8 border-b border-gray-100 pb-8">
                 <h3 class="font-bold text-gray-700 mb-3 text-sm uppercase">Device Reminders (7, 5, 3 Days Left)</h3>
-                <p class="text-xs text-slate-500 mb-3">Enable browser/device notifications to get automatic popups for upcoming events (7, 5, and 3 days left) for both Studio and Assigned Staff.</p>
+                <p class="text-xs text-slate-500 mb-3">Enable browser/device notifications to get automatic popups for upcoming events (1 to 7 days) for both Studio and Assigned Staff.</p>
                 <div class="flex flex-wrap gap-3">
                     <button onclick="requestDeviceNotificationPermission()" class="btn-action bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-lg text-xs font-bold">🔔 Enable Device Notifications</button>
                     <button onclick="sendTestNotification()" class="btn-action bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-4 py-2 rounded-lg text-xs font-bold">Send Test Notification</button>
@@ -1352,12 +1352,17 @@
 const STORAGE_KEY = 'tomAndJerryStudioData_v1';
 const SYNC_CFG_KEY = 'tomAndJerryStudioSyncCfg_v1';
 
+const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbww9oh37ebWAvaVdt1XZiAjFTCw43fUekLwvf-VMQ4P_Xo19Q5iXVCa0mhP9kruU5R0oQ/exec';
+
 let syncConfig = JSON.parse(localStorage.getItem(SYNC_CFG_KEY)) || {
-    webAppUrl: '',
+    webAppUrl: DEFAULT_APPS_SCRIPT_URL,
     autoSyncSec: 25,
     lastSyncedAt: '',
     pendingDeletes: [] // [{ collection, id, deletedAtTs }]
 };
+if (!syncConfig.webAppUrl) {
+    syncConfig.webAppUrl = DEFAULT_APPS_SCRIPT_URL;
+}
 if (!Array.isArray(syncConfig.pendingDeletes)) syncConfig.pendingDeletes = [];
 
 let isSyncingNow = false;
@@ -1510,13 +1515,15 @@ function saveSheetSyncConfig() {
     saveSyncConfigState();
     restartAutoSyncPolling();
 
-    if (url) {
-        updateSyncStatusUI('syncing');
-        syncWithGoogleSheet('sync', false);
-    } else {
-        updateSyncStatusUI('local');
-        showToast('Google Sheet URL cleared (Local mode)', 'info');
+    if (!url) {
+        url = DEFAULT_APPS_SCRIPT_URL;
+        syncConfig.webAppUrl = DEFAULT_APPS_SCRIPT_URL;
+        saveSyncConfigState();
+        const urlInput = document.getElementById('set_sheet_web_app_url');
+        if (urlInput) urlInput.value = DEFAULT_APPS_SCRIPT_URL;
     }
+    updateSyncStatusUI('syncing');
+    syncWithGoogleSheet('sync', false);
 }
 
 function restartAutoSyncPolling() {
@@ -3169,7 +3176,7 @@ function renderEventTable() {
         const daysLeft = getDaysLeftFromToday(nextDate);
         let badgeHtml = `<span class="text-xs text-slate-400">Past</span>`;
         if (daysLeft === 0) badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-bold animate-pulse">TODAY!</span>`;
-        else if ([7, 5, 3].includes(daysLeft)) badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-bold shadow-sm">🔔 ${daysLeft} Days Left</span>`;
+        else if (daysLeft >= 1 && daysLeft <= 7) badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-bold shadow-sm">🔔 ${daysLeft} Days Left</span>`;
         else if (daysLeft > 0) badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">${daysLeft} days left</span>`;
 
         const allDatesArr = getNormalizedEventDates(row);
@@ -3251,7 +3258,7 @@ function sendTestNotification() {
     renderUpcomingAlertsUI();
     if ('Notification' in window && Notification.permission === 'granted') {
         new Notification('Tom and Jerry Studio', {
-            body: 'Device notifications are working! You will receive 7, 5 & 3 day reminders for events & staff.'
+            body: 'Device notifications are working! You will receive 1 to 7 days reminders for events & staff.'
         });
         showToast('Test device notification sent!');
     } else {
@@ -3268,7 +3275,7 @@ function getUpcomingMilestoneEvents() {
         let matchedDate = ev.eventDate;
         for (const dt of dates) {
             const d = getDaysLeftFromToday(dt);
-            if ([7, 5, 3, 0].includes(d)) {
+            if ((d >= 1 && d <= 7) || d === 0) {
                 if (matchedDay === null || d < matchedDay) {
                     matchedDay = d;
                     matchedDate = dt;
@@ -3295,7 +3302,7 @@ function renderUpcomingAlertsUI() {
     }
 
     if (alerts.length === 0) {
-        list.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">No events hitting the 7, 5, or 3-day milestone today.</div>`;
+        list.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">No events within the 1 to 7 days alert window today.</div>`;
         return;
     }
 
